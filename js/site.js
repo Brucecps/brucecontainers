@@ -222,6 +222,41 @@
     });
   }
 
+  /* ---------- publicação da música pelo dono (usa o acesso cifrado do painel) ---------- */
+  async function publicarMusica(f, tr) {
+    const pac = (() => { try { return localStorage.getItem("bc_painel_v1"); } catch (e) { return null; } })();
+    if (!pac) { alert("Música tocando só neste computador.\n\nPara todos os visitantes ouvirem, ligue o painel uma vez em /painel.html e depois troque a música por aqui."); return; }
+    if (!confirm("Publicar \"" + f.name + "\" para todos os visitantes do site?")) return;
+    const senha = prompt("Senha do painel:"); if (!senha) return;
+    const b64 = buf => { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    let S;
+    try {
+      const p = JSON.parse(pac);
+      const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+      const k = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(p.s), iterations: 310000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      S = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(p.i) }, k, unb64(p.c))));
+    } catch (e) { alert("Senha incorreta."); return; }
+    const gh = async (cam, op = {}) => {
+      const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(S.dono)}/${encodeURIComponent(S.repo)}/contents/${cam.split("/").map(encodeURIComponent).join("/")}`, { method: op.method || "GET", cache: "no-store", headers: { Authorization: "Bearer " + S.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(op.body ? { "Content-Type": "application/json" } : {}) }, body: op.body ? JSON.stringify(op.body) : undefined });
+      if (r.status === 404 && !op.method) return null; if (!r.ok) throw new Error("GitHub " + r.status); return r.json();
+    };
+    const nome = f.name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9.]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "musica.mp3";
+    const titulo = f.name.replace(/\.[^.]+$/, "");
+    const rot = tr.textContent; tr.textContent = "Publicando…";
+    try {
+      const ex = await gh("musica/" + nome).catch(() => null);
+      await gh("musica/" + nome, { method: "PUT", body: { message: "Música do site", content: b64(await f.arrayBuffer()), ...(ex && ex.sha ? { sha: ex.sha } : {}) } });
+      const j = await gh("conteudo.json");
+      const dados = j ? JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\n/g, "")))) : {};
+      dados.musicaDeHoje = { arquivo: nome, titulo };
+      const txt = new TextEncoder().encode(JSON.stringify(dados, null, 2));
+      await gh("conteudo.json", { method: "PUT", body: { message: "Música de hoje", content: b64(txt), ...(j ? { sha: j.sha } : {}) } });
+      tr.textContent = "✓ Publicada para todos";
+      alert("Pronto! Em poucos minutos todos os visitantes do site ouvem: " + titulo);
+    } catch (e) { tr.textContent = rot; alert("Não foi possível publicar agora (" + e.message + "). Confira a internet e tente de novo."); }
+  }
+
   /* ---------- música de fundo ---------- */
   function musica() {
     const bt = $("#som"), au = $("#audio");
@@ -238,7 +273,13 @@
       const tr = document.createElement("button"); tr.type = "button"; tr.className = "som som-trocar"; tr.textContent = "Trocar música"; tr.title = "Escolher um MP3 do computador";
       const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*"; inp.hidden = true;
       tr.onclick = () => inp.click();
-      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { await guardar(f); } catch (e) { } arquivo = URL.createObjectURL(f); bt.title = "Tocando: " + f.name; desligar(); ligar(); tr.textContent = "♪ " + f.name.replace(/\.[^.]+$/, "").slice(0, 22); };
+      inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        try { await guardar(f); } catch (e) { }
+        arquivo = URL.createObjectURL(f); bt.title = "Tocando: " + f.name; desligar(); ligar();
+        tr.textContent = "♪ " + f.name.replace(/\.[^.]+$/, "").slice(0, 22);
+        if (location.protocol !== "file:") publicarMusica(f, tr);
+      };
       bt.after(tr); tr.after(inp);
     }
     if (esc_.titulo) bt.title = "Tocando hoje: " + esc_.titulo;
