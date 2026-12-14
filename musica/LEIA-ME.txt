@@ -1,0 +1,15 @@
+PASTA DE MÚSICAS DO SITE · BRUCE CONTAINERS
+
+Jeito mais rápido (pelo celular): abra o painel do site (www.brucecontainers.com.br/painel.html),
+entre com a sua senha, toque em "Música de hoje" e escolha o arquivo MP3. Pronto: em cerca de 1 minuto
+o site já toca a nova música.
+
+Jeito manual: coloque o arquivo MP3 nesta pasta e escreva o nome dele em config.js
+(musicaDeHoje ou na programação da semana).
+
+Dicas:
+- Use MP3 de 128 a 192 kbps (arquivos de 3 a 8 MB carregam rápido no celular).
+- Use somente músicas com licença para uso comercial (bibliotecas livres de direitos ou músicas
+  compradas com licença). Música de rádio/streaming sem licença em site de empresa pode gerar
+  cobrança do ECAD e remoção do conteúdo.
+- Sem nenhuma música escolhida, o site toca a trilha ambiente própria, gerada no navegador.

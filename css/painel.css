@@ -1,0 +1,28 @@
+.painel{min-height:100vh;background:radial-gradient(900px 500px at 80% 0,rgba(242,138,30,.12),transparent 60%),var(--noite)}
+.p-topo{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(242,138,30,.25);background:rgba(13,25,42,.9)}
+.p-topo b{font:800 22px var(--cond);display:block}.p-topo i{font-style:normal;color:var(--lar);letter-spacing:.3em;font-size:14px}
+.p-topo span{font-size:13px;color:var(--cinza)}
+.p-topo button{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+.painel main{max-width:820px;margin:0 auto;padding:22px 14px 90px}
+.p-cartao{background:linear-gradient(180deg,var(--noite3),var(--noite2));border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px;display:grid;gap:14px;margin-bottom:16px}
+.p-cartao.estreito{max-width:420px;margin:40px auto}
+.p-cartao h2{font-size:30px;color:#fff}.p-cartao h3{font-size:21px;color:var(--lar);margin-top:10px}
+.p-cartao p{color:#C9D3DF}
+.p-abas{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.p-abas button{flex:none;background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:30px;padding:9px 16px;font:700 16px var(--cond);letter-spacing:.06em;cursor:pointer}
+.p-abas button.ativo{background:var(--lar);border-color:var(--lar)}
+.p-lista{display:grid;gap:8px}
+.p-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:10px;padding:10px 12px}
+.p-item img{width:72px;height:44px;object-fit:cover;border-radius:6px}
+.p-item span{flex:1;font-size:14.5px;word-break:break-word}
+.p-item button{background:none;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.p-item button.usar{border-color:var(--lar);color:#ffc98f}
+.p-semana,.p-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p-msg{min-height:22px;font-weight:600;color:#ffc98f}
+.p-msg.ok{color:#7be0a0}.p-msg.erro{color:#ff9d7a}
+.p-msg.fixo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#08111d;border:1px solid rgba(242,138,30,.4);padding:10px 18px;border-radius:30px;max-width:92vw}
+.p-msg.fixo:empty{display:none}
+.p-pequeno{font-size:13px}.p-link{background:none;border:0;color:var(--cinza);text-decoration:underline;cursor:pointer}
+@media(max-width:600px){.p-semana,.p-grade{grid-template-columns:1fr}}
+
+.p-rodape{text-align:center;padding:10px 0 70px}.p-rodape img{width:140px;margin:0 auto;opacity:.7}
