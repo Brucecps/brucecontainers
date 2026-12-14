@@ -50,6 +50,7 @@ window.BC_CONFIG = {
      Com ele ligado, o atendimento responde qualquer pergunta fora da base técnica.
      Deixe "" para usar só a base técnica própria do site. */
   cerebroURL: "",
+  vozBase: "https://cdn.jsdelivr.net/gh/Brucecps/brucecontainers@main/voz2/", // falas da Avrill
 
   /* ---------- PREÇOS DE REFERÊNCIA DO SIMULADOR (R$) ----------
      Faixas de mercado usadas só para a estimativa inicial do site.
