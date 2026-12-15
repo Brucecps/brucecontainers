@@ -88,7 +88,7 @@
   /* respostas da base ajustadas ao atendimento sem pressa */
   const FECHAR_CHIP = "Quero iniciar meu projeto";
   const AJUSTE = {
-    oi: { r: "Olá! Sou a <b>Avrill</b>, assistente global da <b>Bruce Containers</b> e assistente global pessoal do Engenheiro Bruce Flôres, filho do patriarca, o Engenheiro Elbio Flores, o grande herói que iniciou essa trajetória maravilhosa no vasto campo das engenharias. Trabalhamos fidedignamente com engenharia disruptiva de ponta e complacente à proveniência de todas as atualizações necessárias, afinco. Fique à vontade e sem pressa nenhuma: pode me perguntar sobre como iniciar meu projeto e como posso ter uma ideia de começar o meu projeto. Eu irei te ajudar em todas as etapas detalhadamente, com muita atenção e respeito exímio. Você também pode me perguntar sobre preço, prazo, prefeitura, normas, estrutura, fundação, conforto térmico, transporte ou financiamento. Eu respondo uma pergunta de cada vez, com calma. Por onde você gostaria de começar?", s: ["Como iniciar meu projeto?", "Como ter uma ideia para começar meu projeto?", "Quanto custa uma casa container?", "Precisa aprovar na prefeitura?"] },
+    oi: { r: "Olá! Sou a <b>Avrill</b>, assistente global da <b>Bruce Containers</b> e assistente global pessoal do Engenheiro Bruce Flôres, filho do patriarca, o Engenheiro Elbio Flores, o grande herói que iniciou essa trajetória maravilhosa no vasto campo das engenharias. Trabalhamos fidedignamente com engenharia disruptiva de ponta e complacente à proveniência de todas as atualizações necessárias, afinco. Fique à vontade e sem pressa nenhuma: pode me perguntar sobre como iniciar meu projeto e como posso ter uma ideia de começar o meu projeto. Eu irei te ajudar em todas as etapas detalhadamente, com muita atenção e respeito exímio. Você também pode me perguntar sobre preço, prazo, prefeitura, normas, estrutura, fundação, conforto térmico, transporte ou financiamento. Eu respondo uma pergunta de cada vez, com calma. Por onde você gostaria de começar? Tenha um lindo dia na presença de Jesus, o Deus Todo-Poderoso, e não se esqueça: sem Jesus, nada feito! Definitivamente.", s: ["Como iniciar meu projeto?", "Como ter uma ideia para começar meu projeto?", "Quanto custa uma casa container por m²?", "O que está incluso no preço?", "Container compensa mais que alvenaria?", "Quero comprar um container: quais vocês vendem?", "Container novo (one trip) ou usado: qual escolher?", "Como funciona o frete e o içamento até o terreno?", "20 ou 40 pés, Dry ou High Cube: qual usar?", "Precisa aprovar na prefeitura?", "Container esquenta? Como fica o conforto térmico?", "Qual fundação o container precisa?", "Container enferruja com o tempo?", "Quanto tempo leva a obra?", "Dá para financiar ou parcelar?", "O que vem no Projeto Gold?"] },
     contato: { r: "Com todo prazer. Para qualquer dúvida, eu estou aqui 24 horas, com a engenharia do Eng. Bruce Flôres. Se preferir e-mail, escreva para <b>{email}</b>, de preferência já com o seu croqui: o Eng. Bruce responde pessoalmente. O contato direto com ele acontece na etapa do contrato, depois que todas as suas dúvidas estiverem esclarecidas.", s: ["Como funciona o projeto pelo croqui?", "Quanto custa uma casa container?"] },
     fechar: { r: "Que alegria saber do seu interesse! Antes do fechamento, eu esclareço com calma todas as suas dúvidas e preparo com você as informações do seu projeto. Quando estiver tudo claro, seguimos para a etapa do contrato.", s: ["Quero iniciar meu projeto", "O que vem no projeto?"] },
     robo: { r: "Eu sou a <b>Avrill</b>, assistente virtual 24h da Bruce Containers, com a engenharia do Eng. Bruce Flôres. O meu trabalho é esclarecer com calma todas as suas dúvidas técnicas, de preço, prazo e documentação, e acompanhar você em cada etapa até o seu projeto estar pronto para o contrato.", s: ["Quanto custa uma casa container?", "Como funciona o projeto pelo croqui?"] }
@@ -128,16 +128,18 @@
     fila = fila.then(() => digitando(Math.min(6000, 1400 + n * 16))).then(() => { const h = preencher(html); const el = bolha(h, "bot", chips, acao); falar(h, el, vid); return esperaFala(); });
     return fila;
   }
-  // espera a Avrill terminar de falar antes da próxima mensagem (no máximo 45 s)
+  // espera a Avrill terminar de falar a resposta inteira antes da próxima mensagem
   function esperaFala() {
     return new Promise(ok => {
-      setTimeout(() => {
-        if (VOZ.ligada && "speechSynthesis" in window && speechSynthesis.speaking) { const t0 = Date.now(); const iv = setInterval(() => { if (!speechSynthesis.speaking || Date.now() - t0 > 60000) { clearInterval(iv); setTimeout(ok, 500); } }, 250); return; }
-        if (!VOZ.ligada || AUD.paused || AUD.ended) return setTimeout(ok, 600);
-        const fim = () => { AUD.removeEventListener("ended", fim); AUD.removeEventListener("pause", fim); AUD.removeEventListener("error", fim); clearTimeout(lim); setTimeout(ok, 500); };
-        const lim = setTimeout(fim, 45000);
-        AUD.addEventListener("ended", fim); AUD.addEventListener("pause", fim); AUD.addEventListener("error", fim);
-      }, 350);
+      setTimeout(async () => {
+        if (!VOZ.ligada) return setTimeout(ok, 600);
+        await falaAtual;
+        if ("speechSynthesis" in window && (speechSynthesis.speaking || speechSynthesis.pending)) {
+          const t0 = Date.now();
+          await new Promise(r => { const iv = setInterval(() => { if ((!speechSynthesis.speaking && !speechSynthesis.pending) || Date.now() - t0 > 240000) { clearInterval(iv); r(); } }, 250); });
+        }
+        setTimeout(ok, 700);
+      }, 150);
     });
   }
   const SEGUE = [
@@ -145,7 +147,8 @@
     ["segue2", "Pode perguntar à vontade. Estou aqui sem pressa nenhuma."],
     ["segue3", "Quer que eu explique mais algum detalhe sobre isso?"]
   ];
-  function acompanhar() { if (P.resp % 2 === 1) { const s = SEGUE[P.seg++ % SEGUE.length]; guardar(); responder(s[1], null, null, s[0]); } }
+  const MENU_CHIP = "Ver todas as perguntas";
+  function acompanhar() { if (P.resp % 2 === 1) { const s = SEGUE[P.seg++ % SEGUE.length]; guardar(); responder(s[1], [MENU_CHIP], null, s[0]); } }
 
   /* ---------- voz da Avrill (respostas em áudio) e microfone ---------- */
   const VOZ = { ligada: true, voz: null, prox: null };
@@ -162,7 +165,22 @@
   function pararVoz() { try { AUD.pause(); } catch (e) { } if ("speechSynthesis" in window) speechSynthesis.cancel(); document.querySelectorAll(".msg.falando").forEach(x => x.classList.remove("falando")); }
   const audioDe = id => (window.BC_AUDIO && window.BC_AUDIO[id]) || ((C.vozBase || "audio/") + id + ".mp3");
   const vozNatural = () => VOZ.voz && /natural|online|neural|premium|enhanced/i.test(VOZ.voz.name);
-  function tocar(arq, el) { AUD.src = arq; if (el) { el.classList.add("falando"); AUD.onended = () => el.classList.remove("falando"); } AUD.play().catch(() => { }); }
+  let falaAtual = Promise.resolve();
+  // toca a fala e só libera a próxima mensagem quando o áudio termina de verdade
+  function tocar(arq, el) {
+    falaAtual = new Promise(ok => {
+      let feito = false, lim;
+      const fim = () => { if (feito) return; feito = true; clearTimeout(lim); if (el) el.classList.remove("falando"); ok(); };
+      const errAnt = AUD.onerror;
+      AUD.onerror = e => { fim(); if (errAnt) errAnt(e); };
+      AUD.onended = fim; AUD.onpause = () => { if (!AUD.ended && AUD.currentTime > 0) fim(); };
+      AUD.onloadedmetadata = () => { clearTimeout(lim); lim = setTimeout(fim, ((isFinite(AUD.duration) ? AUD.duration : 120) + 6) * 1000); };
+      lim = setTimeout(fim, 30000);
+      AUD.src = arq; if (el) el.classList.add("falando");
+      const pr = AUD.play(); if (pr && pr.catch) pr.catch(() => fim());
+    });
+    return falaAtual;
+  }
   function falar(html, el, id) {
     if (!VOZ.ligada) return; pararVoz();
     if (id && !/^extra/.test(id)) { AUD.onerror = () => { AUD.onerror = null; sintetizar(html, el); }; return tocar(audioDe(id), el); }
@@ -317,6 +335,7 @@
     txt = (txt || "").trim(); if (!txt) return;
     bolha(txt.replace(/</g, "&lt;"), "eu");
     const t = norm(txt);
+    if (t === norm(MENU_CHIP)) { const o = KB().find(x => x.id === "oi"); return responder(SEGUE[1][1] + " Escolha a sua pergunta:", o.s, null, SEGUE[1][0]); }
     if (t === norm("Continuar a entrevista") && P.ent) { P.ent.pausado = false; P.ent.passo = E.findIndex(x => x.k === "duvidas") + 1; guardar(); return perguntaEntrevista(); }
     if (P.ent && P.ent.conf) {
       if (/^confirmo|quero fechar|^sim/.test(t)) return finalizar(true);
@@ -347,7 +366,7 @@
     if (!corpo.children.length) {
       let h = []; try { h = JSON.parse(sessionStorage.getItem("bc_chat") || "[]"); } catch (e) { }
       if (h.length) { h.forEach(m => { const d = document.createElement("div"); d.className = "msg " + m.q; d.innerHTML = m.h; corpo.appendChild(d); }); hist = h; corpo.scrollTop = corpo.scrollHeight; }
-      else { const bv = document.createElement("div"); bv.className = "boas-vindas"; bv.innerHTML = '<img src="img/avrill-retrato.jpg" alt="Avrill"><div><b>Avrill</b><span>Assistente virtual da Bruce Containers, com a engenharia do Eng. Bruce Flôres. Atendo 24 horas.</span></div>'; corpo.appendChild(bv); const o = KB().find(x => x.id === "oi"); responder(o.r, o.s, null, "oi"); }
+      else { const bv = document.createElement("div"); bv.className = "boas-vindas"; bv.innerHTML = '<img src="img/avrill-retrato.jpg" alt="Avrill"><div><b>Avrill</b><span>Assistente global da Bruce Containers e do Engenheiro Bruce Flôres. Atendo 24 horas.</span></div>'; corpo.appendChild(bv); const o = KB().find(x => x.id === "oi"); responder(o.r, o.s, null, "oi"); }
     }
     setTimeout(() => entrada.focus(), 200);
   }
