@@ -269,14 +269,13 @@
     const guardar = async f => { const d = await db(); await new Promise(ok => { const t = d.transaction("m", "readwrite"); t.objectStore("m").put({ f, nome: f.name }, "atual"); t.oncomplete = ok; }); };
     const ler = async () => { const d = await db(); return new Promise(ok => { const q = d.transaction("m").objectStore("m").get("atual"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); };
     if (dono && window.indexedDB) {
-      ler().then(r => { if (r && r.f) { arquivo = URL.createObjectURL(r.f); bt.title = "Tocando: " + r.nome; } }).catch(() => { });
       const tr = document.createElement("button"); tr.type = "button"; tr.className = "som som-trocar"; tr.textContent = "Trocar música"; tr.title = "Escolher um MP3 do computador";
       const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*"; inp.hidden = true;
       tr.onclick = () => inp.click();
       inp.onchange = async () => {
         const f = inp.files[0]; if (!f) return;
         try { await guardar(f); } catch (e) { }
-        arquivo = URL.createObjectURL(f); bt.title = "Tocando: " + f.name; desligar(); ligar();
+        arquivo = URL.createObjectURL(f); bt.title = "Tocando: " + f.name; desligar(); au.removeAttribute("src"); ligar();
         tr.textContent = "♪ " + f.name.replace(/\.[^.]+$/, "").slice(0, 22);
         if (location.protocol !== "file:") publicarMusica(f, tr);
       };
@@ -284,34 +283,22 @@
     }
     if (esc_.titulo) bt.title = "Tocando hoje: " + esc_.titulo;
     au.volume = C.volumeMusica;
-    let ctx = null, nos = null, tocando = false;
-    function ambiente() {
-      // trilha ambiente própria, gerada no navegador (acordes suaves em loop)
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      const mestre = ctx.createGain(); mestre.gain.value = 0; mestre.connect(ctx.destination);
-      const filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 1400; filtro.connect(mestre);
-      const atraso = ctx.createDelay(); atraso.delayTime.value = .42; const fb = ctx.createGain(); fb.gain.value = .35; atraso.connect(fb); fb.connect(atraso); atraso.connect(filtro);
-      const acordes = [[220, 277.18, 329.63, 415.3], [196, 246.94, 293.66, 369.99], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 392]];
-      let i = 0, timer;
-      function toca() {
-        const t = ctx.currentTime, ac = acordes[i++ % acordes.length];
-        ac.forEach((f, k) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = k ? "sine" : "triangle"; o.frequency.value = f; o.detune.value = (k - 1.5) * 4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06, t + 1.6); g.gain.linearRampToValueAtTime(0, t + 7.5); o.connect(g); g.connect(filtro); g.connect(atraso); o.start(t); o.stop(t + 7.6); });
-        const n = ctx.createOscillator(), gn = ctx.createGain(); n.type = "sine"; n.frequency.value = ac[2] * 2; gn.gain.setValueAtTime(0, t + 2); gn.gain.linearRampToValueAtTime(.025, t + 2.1); gn.gain.exponentialRampToValueAtTime(.0001, t + 5); n.connect(gn); gn.connect(atraso); n.start(t + 2); n.stop(t + 5.2);
-        timer = setTimeout(toca, 6000);
-      }
-      toca(); mestre.gain.linearRampToValueAtTime(C.volumeMusica, ctx.currentTime + 2);
-      return { parar() { clearTimeout(timer); mestre.gain.linearRampToValueAtTime(0, ctx.currentTime + .6); setTimeout(() => mestre.disconnect(), 800); } };
-    }
+    let tocando = false;
+    // só a música escolhida pelo Eng. Bruce: nenhuma outra trilha toca no site
+    const MUSICA_PADRAO = "https://cdn.jsdelivr.net/gh/Brucecps/brucecontainers@main/musica/life-is-extended-remix.mp3";
+    if (!arquivo) arquivo = MUSICA_PADRAO;
+    document.querySelectorAll("audio").forEach(x => { if (x !== au) { x.pause(); x.removeAttribute("src"); } });
     function ligar() {
-      if (arquivo) { au.src = arquivo; au.play().catch(() => { nos = ambiente(); }); }
-      else { if (ctx && ctx.state === "suspended") ctx.resume(); nos = ambiente(); }
+      if (tocando) return;
+      if (au.getAttribute("src") !== arquivo) au.src = arquivo;
       tocando = true; bt.classList.add("tocando"); ls.set("bc_musica", "1");
+      au.play().catch(() => { tocando = false; bt.classList.remove("tocando"); });
     }
-    function desligar() { au.pause(); au.removeAttribute("src"); if (nos) { nos.parar(); nos = null; } tocando = false; bt.classList.remove("tocando"); ls.set("bc_musica", "0"); }
+    function desligar() { au.pause(); tocando = false; bt.classList.remove("tocando"); ls.set("bc_musica", "0"); }
     bt.onclick = () => tocando ? desligar() : ligar();
     if (ls.get("bc_musica") !== "0") {
-      const primeira = () => { if (!tocando && ls.get("bc_musica") !== "0") ligar(); removeEventListener("pointerdown", primeira); };
-      addEventListener("pointerdown", primeira, { once: true });
+      const primeira = ev => { if (ev && ev.target && ev.target.closest && ev.target.closest("#som, .som-trocar")) return; if (!tocando && ls.get("bc_musica") !== "0") ligar(); removeEventListener("pointerdown", primeira); };
+      addEventListener("pointerdown", primeira);
     }
   }
 

@@ -1,5 +1,5 @@
 /* Bruce Containers · funcionamento offline e carregamento rápido */
-const VERSAO = "bc-v2";
+const VERSAO = "bc-v3";
 const BASE = ["./", "index.html", "css/estilo.css", "config.js", "js/dados.js", "js/site.js", "js/atendimento.js", "js/maquete360.js", "js/previa.js", "vendor/three.min.js", "img/emblema.svg", "img/assinatura-branca.png", "img/icone-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

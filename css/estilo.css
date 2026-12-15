@@ -89,6 +89,7 @@ h1,h2,h3,h4,h5{font-family:var(--cond);letter-spacing:.01em;line-height:1.05}
 .card-sol.destaque{border-color:rgba(242,138,30,.6);background:linear-gradient(180deg,#22385a,var(--noite2))}
 .card-sol .num{font:800 64px var(--cond);color:rgba(242,138,30,.22);position:absolute;right:20px;top:8px}
 .card-sol h3{font-size:30px;color:#fff;margin-bottom:10px;max-width:80%}
+.card-sol h3 .gold{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;font-size:.62em;letter-spacing:.14em;vertical-align:middle;color:#0D192A;background:linear-gradient(135deg,#FFE2A8,#F28A1E 55%,#D9601A);box-shadow:0 2px 10px rgba(242,138,30,.35)}
 .card-sol p{color:#C9D3DF;margin-bottom:16px}
 .card-sol ul{list-style:none;margin-bottom:24px;flex:1}
 .card-sol li{padding:7px 0 7px 26px;position:relative;border-bottom:1px solid rgba(255,255,255,.06);font-size:15.5px}
