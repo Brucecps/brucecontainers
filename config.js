@@ -9,7 +9,7 @@ window.BC_CONFIG = {
   /* ---------- CONTATOS ---------- */
   whatsapp: "5519982811576",              // só números: 55 + DDD + número
   whatsappExibicao: "(19) 9 8281-1576",
-  email: "brucengenhariamodular@outlook.com",
+  email: "brucecontainers@outlook.com",
   responsavel: "Eng. Bruce Flôres",
   titulo: "Engenheiro Civil",
   crea: "CREA-SP 507.121.XX.XX",
@@ -43,7 +43,7 @@ window.BC_CONFIG = {
   /* ---------- FORMULÁRIOS ----------
      Os croquis e pedidos chegam no e-mail acima, com o arquivo anexado.
      Na primeira mensagem, o serviço envia um e-mail de ativação: clique em "Activate". */
-  formEndpoint: "https://formsubmit.co/brucengenhariamodular@outlook.com",
+  formEndpoint: "https://formsubmit.co/brucecontainers@outlook.com",
 
   /* ---------- ATENDIMENTO TÉCNICO AVANÇADO (opcional) ----------
      Endereço do seu módulo de atendimento técnico (pasta /cerebro do pacote).
@@ -54,7 +54,7 @@ window.BC_CONFIG = {
   /* ---------- ESBOÇO DO MEU PROJETO (envio por e-mail com anexos) ----------
      Endereço do módulo de envio (Worker). Vazio = ficha e levantamento chegam pelo formulário
      do site e o cliente baixa o anteprojeto na tela. */
-  esbocoEnvio: "",
+  esbocoEnvio: "https://bruce-containers-envio.brucecontainers.workers.dev/",
   vozBase: "https://cdn.jsdelivr.net/gh/Brucecps/brucecontainers@main/voz4/", // falas da Avrill
 
   /* ---------- PRÉ-AVALIAÇÃO ORÇAMENTÁRIA INDICATIVA (R$) ----------

@@ -181,7 +181,13 @@
       });
     });
     if (S.mods.length && !S.abs.some(a => AB[a.t].porta && S.mods.find(m => m.id === a.mod && !m.nv))) er.push("Coloque pelo menos uma porta de entrada no térreo.");
-    if (S.mods.some(m => m.nv)) av.push("Sobrado: escada metálica externa e guarda-corpo de 1,10 m (NBR 14718) incluídos no esboço.");
+    const G_ = escGeo();
+    if (G_) {
+      S.mods.filter(m => !m.nv).forEach(o => { const C = caixa(o); if (G_.els.some(q => q.x0 < C.x1 - .02 && q.x1 > C.x0 + .02 && q.y0 < C.y1 - .02 && q.y1 > C.y0 + .02)) er.push(`A escada bate no container ${o.nome}. Mude o lado, a posição ou o modelo na aba Escada.`); });
+      if (!S.abs.some(a => a.mod === G_.m.id && a.face === G_.f && AB[a.t].porta && Math.abs(a.pos - G_.s) <= AB[a.t].w / 2 + .6)) av.push(`Coloque uma porta em ${G_.m.nome} na chegada da escada (aba Escada › "Colocar porta na chegada").`);
+      if (G_.blondel < .63 || G_.blondel > .65) av.push(`Escada: fórmula de Blondel 2e + p = ${n2(G_.blondel)} m (ideal entre 0,63 e 0,65).`);
+      if (S.cliente.loteF && S.cliente.loteP) { const L = lote(); if (G_.els.some(q => q.x0 < L.x0 || q.x1 > L.x1 || q.y0 < L.y0 || q.y1 > L.y1)) av.push("A escada sai dos limites do lote."); }
+    }
     return { er: [...new Set(er)], av: [...new Set(av)] };
   }
 
@@ -216,7 +222,7 @@
     if (!S.mods.length) { x0 = 0; y0 = 0; x1 = 12; y1 = 8; }
     const ext = { x0, y0, x1, y1 };
     if (S.cfg.deck) ext.y1 += S.cfg.deck;
-    if (S.mods.some(m => m.nv)) { ext.x0 -= 1.3; ext.x1 += 1.3; }
+    const G_ = escGeo(); if (G_) G_.els.forEach(q => { ext.x0 = Math.min(ext.x0, q.x0 - .3); ext.x1 = Math.max(ext.x1, q.x1 + .3); ext.y0 = Math.min(ext.y0, q.y0 - .3); ext.y1 = Math.max(ext.y1, q.y1 + .6); });
     const F = +S.cliente.loteF, P = +S.cliente.loteP; if (F && P) { ext.lote = lote(); if (semLote) return ext; ext.x0 = Math.min(ext.x0, ext.lote.x0); ext.y0 = Math.min(ext.y0, ext.lote.y0); ext.x1 = Math.max(ext.x1, ext.lote.x1); ext.y1 = Math.max(ext.y1, ext.lote.y1); }
     return ext;
   }
@@ -239,7 +245,7 @@
     const mods = S.mods.filter(m => m.nv === nv), abaixo = nv ? S.mods.filter(m => !m.nv) : [];
     // deck, escada, pergolado (térreo)
     if (!nv && S.cfg.deck && S.mods.length) { const t = S.mods.filter(m => !m.nv); if (t.length) { let x0 = 1e9, x1 = -1e9, y1 = -1e9; t.forEach(m => { const C = caixa(m); x0 = Math.min(x0, C.x0); x1 = Math.max(x1, C.x1); y1 = Math.max(y1, C.y1); }); const [a, b] = P(x0, y1); g.fillStyle = hum ? pat(g, "deck", esc) : "#ead8c2"; g.fillRect(a, b, px(x1 - x0), px(S.cfg.deck)); g.strokeStyle = "#7a4a22"; g.lineWidth = 1 * mm; g.strokeRect(a, b, px(x1 - x0), px(S.cfg.deck)); if (S.cfg.pergolado) { g.strokeStyle = "rgba(90,55,25,.55)"; g.lineWidth = 2.2 * mm; for (let x = x0 + .3; x < x1; x += .5) { const [q] = P(x, 0); g.beginPath(); g.moveTo(q, b); g.lineTo(q, b + px(S.cfg.deck)); g.stroke(); } } g.fillStyle = "#5b3516"; g.font = fnt("700", 11); g.fillText(`DECK ${n2((x1 - x0) * S.cfg.deck, 1)} m²${S.cfg.pergolado ? " · PERGOLADO" : ""}`, a + 8 * mm, b + px(S.cfg.deck) - 8 * mm); } }
-    const esc_ = escada(); if (esc_ && (nv === 0 || nv === 1)) { const [a, b] = P(esc_.x0, esc_.y0), w = px(esc_.x1 - esc_.x0), h = px(esc_.y1 - esc_.y0); g.fillStyle = "#e9edf2"; g.fillRect(a, b, w, h); g.strokeStyle = "#3a4a60"; g.lineWidth = 1 * mm; g.strokeRect(a, b, w, h); const n = 16, ver = esc_.y1 - esc_.y0 > esc_.x1 - esc_.x0; for (let i = 1; i < n; i++) { g.beginPath(); if (ver) { g.moveTo(a, b + h * i / n); g.lineTo(a + w, b + h * i / n); } else { g.moveTo(a + w * i / n, b); g.lineTo(a + w * i / n, b + h); } g.stroke(); } g.fillStyle = "#3a4a60"; g.font = fnt("700", 10); g.save(); g.translate(a + w / 2, b + h / 2); if (ver) g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText(nv ? "CHEGADA DA ESCADA" : "ESCADA SOBE", 0, 4 * mm); g.restore(); }
+    escPlanta(g, P, px, nv, mm, fnt);
     // projeção do térreo no superior
     abaixo.forEach(m => { const C = caixa(m), [a, b] = P(C.x0, C.y0); g.setLineDash([6 * mm, 4 * mm]); g.strokeStyle = "rgba(60,80,104,.55)"; g.lineWidth = 1 * mm; g.strokeRect(a, b, px(C.x1 - C.x0), px(C.y1 - C.y0)); g.setLineDash([]); });
     // sombra
@@ -297,7 +303,7 @@
       g.restore();
     });
     // nomes dos containers e cotas
-    mods.forEach(m => { const C = caixa(m), es = escada(), lx = es && es.x1 <= C.x0 + .01 && es.y1 > C.y0 && es.y0 < C.y1 ? C.x0 - 1.75 : C.x0 - .5, [a, b] = P(lx, (C.y0 + C.y1) / 2); g.fillStyle = "#0D192A"; g.beginPath(); g.arc(a, b, 11 * mm, 0, 7); g.fill(); g.strokeStyle = "#F28A1E"; g.lineWidth = 2 * mm; g.stroke(); g.fillStyle = "#fff"; g.font = fnt("800", 11); g.textAlign = "center"; g.fillText(m.nome, a, b + 4 * mm); g.textAlign = "left"; });
+    mods.forEach(m => { const C = caixa(m), G_ = escGeo(), ocupa = G_ && G_.els.some(q => q.x0 < C.x0 - .2 && q.x1 > C.x0 - .9 && q.y0 < (C.y0 + C.y1) / 2 + .3 && q.y1 > (C.y0 + C.y1) / 2 - .3), lx = ocupa ? C.x1 + .5 : C.x0 - .5, [a, b] = P(lx, (C.y0 + C.y1) / 2); g.fillStyle = "#0D192A"; g.beginPath(); g.arc(a, b, 11 * mm, 0, 7); g.fill(); g.strokeStyle = "#F28A1E"; g.lineWidth = 2 * mm; g.stroke(); g.fillStyle = "#fff"; g.font = fnt("800", 11); g.textAlign = "center"; g.fillText(m.nome, a, b + 4 * mm); g.textAlign = "left"; });
     if (mods.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; mods.forEach(m => { const C = caixa(m); x0 = Math.min(x0, C.x0); y0 = Math.min(y0, C.y0); x1 = Math.max(x1, C.x1); y1 = Math.max(y1, C.y1); });
       cota(g, P, x0, y0, x1, y0, -.75, mm, esc); cota(g, P, x1, y0, x1, y1, .75, mm, esc);
       mods.forEach(m => { const cs = comps(m); if (cs.length < 2 || m.rot) return; const C = caixa(m), livreT = !mods.some(o => o !== m && Math.abs(caixa(o).y1 - C.y0) < .05 && caixa(o).x0 < C.x1 && caixa(o).x1 > C.x0); if (!livreT) return; cs.forEach(c => { const [p0] = plano(m, c.u0, 0), [p1] = plano(m, c.u1, 0); cota(g, P, p0, C.y0, p1, C.y0, -.35, mm * .85, esc); }); }); }
@@ -352,12 +358,67 @@
     }
     g.restore();
   }
-  function escada() {
-    const s = S.mods.filter(m => m.nv)[0]; if (!s) return null;
-    const C = caixa(s), lado = S.cfg.escada; let r;
-    if (!s.rot) r = lado === "E" ? { x0: C.x0 - 1.1, x1: C.x0 - .05, y0: C.y1 - 3.8, y1: C.y1 } : { x0: C.x1 + .05, x1: C.x1 + 1.1, y0: C.y1 - 3.8, y1: C.y1 };
-    else r = lado === "E" ? { x0: C.x0, x1: C.x1, y0: C.y0 - 1.1, y1: C.y0 - .05 } : { x0: C.x0, x1: C.x1, y0: C.y1 + .05, y1: C.y1 + 1.1 };
-    return r;
+  /* ================= ESCADA (modelos escolhidos pelo cliente) ================= */
+  const ESC_MOD = { reta_front: "Reta frontal", reta_lat: "Reta paralela à parede", L: "Em L com patamar", U: "Em U com patamar", caracol: "Caracol (helicoidal)" };
+  const ESC_MAT = { metal: "Metálica · degraus em chapa xadrez", madeira: "Degraus de madeira + estrutura metálica", concreto: "Concreto armado" };
+  const ESC_GUA = { vidro: "Guarda-corpo de vidro laminado", metal: "Guarda-corpo metálico", cabo: "Guarda-corpo com cabos de aço" };
+  function escUp() { const e = S.cfg.esc || {}; return S.mods.find(x => x.nv && x.id === e.mod) || S.mods.find(x => x.nv) || null; }
+  function escCfg() { if (!S.cfg.esc) S.cfg.esc = { modelo: "L", mod: null, face: "E", pos: 1.2, sent: 1, mat: "metal", guarda: "vidro", larg: .9 }; return S.cfg.esc; }
+  function escColide(G) { return !!G && S.mods.filter(m => !m.nv).some(o => { const C = caixa(o); return G.els.some(q => q.x0 < C.x1 - .02 && q.x1 > C.x0 + .02 && q.y0 < C.y1 - .02 && q.y1 > C.y0 + .02); }); }
+  function escAuto() { const e = escCfg(), keep = JSON.stringify(e); for (const mo of [e.modelo, "L", "reta_lat", "U", "caracol", "reta_front"]) for (const f of ["E", "D", "F", "T"]) for (const sg of [1, -1]) { e.face = f; e.modelo = mo; e.sent = sg; e.pos = null; const G = escGeo(); if (G && !escColide(G)) return true; } Object.assign(e, JSON.parse(keep)); return false; }
+  function escGeo() {
+    const m = escUp(); if (!m) return null; const e = Object.assign({ modelo: "L", face: "E", pos: null, sent: 1, mat: "metal", guarda: "vidro", larg: .9 }, S.cfg.esc || {});
+    const f = e.face, Lf = comprFace(m, f), s = clamp(e.pos == null ? Lf / 2 : e.pos, .45, Lf - .45), [P0, P1] = faceSeg(m, f), ln = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]) || 1;
+    const d = [(P1[0] - P0[0]) / ln, (P1[1] - P0[1]) / ln], lo = { T: [0, -1], F: [0, 1], E: [-1, 0], D: [1, 0] }[f], n = m.rot ? [-lo[1], lo[0]] : lo, sg = e.sent < 0 ? -1 : 1, w = e.larg || .9;
+    const A = [P0[0] + d[0] * s, P0[1] + d[1] * s], h = base(m) + PA, nD = Math.max(2, Math.ceil(h / .18)), ee = h / nD, p = .28;
+    const pt = (o, ...vs) => vs.reduce((q, [v, t]) => [q[0] + v[0] * t, q[1] + v[1] * t], o);
+    const neg = v => [-v[0], -v[1]], sd = [d[0] * sg, d[1] * sg];
+    const R = (c, along, across, u, tipo, z0, z1, k) => { const hx = Math.abs(u[0]) > .5 ? along / 2 : across / 2, hy = Math.abs(u[0]) > .5 ? across / 2 : along / 2; return { x0: c[0] - hx, x1: c[0] + hx, y0: c[1] - hy, y1: c[1] + hy, cx: c[0], cy: c[1], u, tipo, z0, z1, k, w: across, comp: along }; };
+    const els = []; let circ = null;
+    if (e.modelo === "reta_lat") { const T = pt(A, [n, w / 2 + .05]), k = nD - 1, Lr = k * p; els.push(R(T, 1, w, sd, "patamar", h, h, 0)); els.push(R(pt(T, [sd, -(.5 + Lr / 2)]), Lr, w, sd, "lance", 0, h, k)); }
+    else if (e.modelo === "reta_front") { const k = nD - 1, Lr = k * p; els.push(R(pt(A, [n, .55]), 1, w, neg(n), "patamar", h, h, 0)); els.push(R(pt(A, [n, 1.05 + Lr / 2]), Lr, w, neg(n), "lance", 0, h, k)); }
+    else if (e.modelo === "L" || e.modelo === "U") {
+      const k2 = Math.floor((nD - 2) / 2), k1 = nD - 2 - k2, zm = (k1 + 1) * ee;
+      els.push(R(pt(A, [n, .55]), 1, w, neg(n), "patamar", h, h, 0));
+      els.push(R(pt(A, [n, 1.05 + k2 * p / 2]), k2 * p, w, neg(n), "lance", zm, h, k2));
+      if (e.modelo === "L") { const M = pt(A, [n, 1.05 + k2 * p + w / 2]); els.push(R(M, w, w, sd, "patamar", zm, zm, 0)); els.push(R(pt(M, [sd, -(w / 2 + k1 * p / 2)]), k1 * p, w, sd, "lance", 0, zm, k1)); }
+      else { const M = pt(A, [n, 1.05 + k2 * p + w / 2], [sd, w / 2 + .05]); els.push(R(M, w, 2 * w + .1, n, "patamar", zm, zm, 0)); els.push(R(pt(A, [sd, w + .1], [n, 1.05 + k2 * p - k1 * p / 2]), k1 * p, w, n, "lance", 0, zm, k1)); }
+    } else { const C = pt(A, [n, .9]); circ = { cx: C[0], cy: C[1], r: .8, k: nD, h, ang: Math.atan2(-n[1], -n[0]), sg }; els.push({ x0: C[0] - .8, x1: C[0] + .8, y0: C[1] - .8, y1: C[1] + .8, tipo: "circ" }); }
+    return { m, e, f, s, A, n, d, els, circ, h, nD, ee, p, w, blondel: 2 * ee + p };
+  }
+  function escPlanta(g, P, px, nv, mm, fnt) {
+    const G = escGeo(); if (!G) return; const cor = { metal: "#e6eaef", madeira: "#e2c79f", concreto: "#d7d3cc" }[G.e.mat] || "#e6eaef";
+    g.save(); if (nv) { g.globalAlpha = .55; g.setLineDash([6 * mm, 4 * mm]); }
+    G.els.filter(q => q.tipo !== "circ").forEach(q => {
+      const [a, b] = P(q.x0, q.y0), W_ = px(q.x1 - q.x0), H_ = px(q.y1 - q.y0); g.fillStyle = cor; g.fillRect(a, b, W_, H_); g.strokeStyle = "#2c3a4e"; g.lineWidth = 1.2 * mm; g.strokeRect(a, b, W_, H_);
+      if (q.tipo === "lance") { g.lineWidth = .8 * mm; const ax = Math.abs(q.u[0]) > .5; for (let i = 1; i < q.k; i++) { g.beginPath(); if (ax) { const x = q.x0 + i * G.p; g.moveTo(...P(x, q.y0)); g.lineTo(...P(x, q.y1)); } else { const y = q.y0 + i * G.p; g.moveTo(...P(q.x0, y)); g.lineTo(...P(q.x1, y)); } g.stroke(); }
+        if (!nv) { const s0 = [q.cx - q.u[0] * q.comp / 2 * .85, q.cy - q.u[1] * q.comp / 2 * .85], s1 = [q.cx + q.u[0] * q.comp / 2 * .85, q.cy + q.u[1] * q.comp / 2 * .85]; g.strokeStyle = "#D9601A"; g.lineWidth = 1.6 * mm; g.beginPath(); g.moveTo(...P(...s0)); g.lineTo(...P(...s1)); g.stroke(); const [ex, ey] = P(...s1), an = Math.atan2(q.u[1], q.u[0]); g.fillStyle = "#D9601A"; g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - 9 * mm * Math.cos(an - .45), ey - 9 * mm * Math.sin(an - .45)); g.lineTo(ex - 9 * mm * Math.cos(an + .45), ey - 9 * mm * Math.sin(an + .45)); g.closePath(); g.fill(); const [bx_, by_] = P(...s0); g.beginPath(); g.arc(bx_, by_, 3 * mm, 0, 7); g.fill(); } }
+    });
+    if (G.circ) { const c = G.circ, [cx, cy] = P(c.cx, c.cy), r = px(c.r); g.fillStyle = cor; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = "#2c3a4e"; g.lineWidth = 1.2 * mm; g.stroke(); g.lineWidth = .8 * mm; const st = .39; for (let i = 0; i < Math.min(c.k, 16); i++) { const an = c.ang - c.sg * i * st; g.beginPath(); g.moveTo(cx + Math.cos(an) * px(.1), cy + Math.sin(an) * px(.1)); g.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); g.stroke(); } g.fillStyle = "#2c3a4e"; g.beginPath(); g.arc(cx, cy, px(.1), 0, 7); g.fill(); }
+    g.restore();
+    const bb = G.els.reduce((o, q) => ({ x0: Math.min(o.x0, q.x0), y0: Math.min(o.y0, q.y0), x1: Math.max(o.x1, q.x1), y1: Math.max(o.y1, q.y1) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+    const [lx, ly] = P((bb.x0 + bb.x1) / 2, bb.y1 + .35); g.fillStyle = "#2c3a4e"; g.font = fnt("700", 9.5); g.textAlign = "center"; g.fillText(nv ? "CHEGADA DA ESCADA" : `ESCADA ${ESC_MOD[G.e.modelo].toUpperCase()} · ${G.nD} DEGRAUS`, lx, ly + 4 * mm); g.textAlign = "left";
+  }
+  function esc3D(G, add, bx, M, grp) {
+    const mat = G.e.mat, mt = mat === "madeira" ? M.p_ripado : mat === "concreto" ? M.conc : MAT["#55606d"], est = mat === "concreto" ? M.conc : M.alu, gl = G.e.guarda;
+    const tread = (cx, cz, sx, sz, z) => { if (mat === "concreto") bx(sx, z, sz, M.conc, cx, z / 2, cz); else bx(sx, .045, sz, mt, cx, z - .022, cz); };
+    const rail = (x0, z0, y0, x1, z1, y1) => { const L = Math.hypot(x1 - x0, z1 - z0, y1 - y0); const g = new THREE.Group(); g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const ms = new THREE.Mesh(new THREE.BoxGeometry(L, .04, .04), M.alu); g.add(ms); g.lookAt(x1, y1, z1); ms.rotation.y = Math.PI / 2; grp.add(g); };
+    const guarda = (x0, z0, y0, x1, z1, y1) => { // lateral: do ponto 0 ao ponto 1 (pisos), guarda-corpo 1,10 m
+      rail(x0, z0, y0 + 1.1, x1, z1, y1 + 1.1);
+      const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / (gl === "vidro" ? .9 : 1.1)));
+      for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t; bx(.04, 1.1, .04, M.alu, x, y + .55, z); }
+      if (gl === "vidro") for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t, Lh = Math.hypot(x1 - x0, z1 - z0) / n; const gg = new THREE.Mesh(new THREE.BoxGeometry(Lh * .96, .95, .015), MAT.vidro); gg.position.set(x, y + .55, z); gg.rotation.y = -Math.atan2(z1 - z0, x1 - x0); grp.add(gg); }
+      if (gl === "cabo") [.3, .55, .8].forEach(hh => rail(x0, z0, y0 + hh, x1, z1, y1 + hh));
+    };
+    G.els.forEach(q => {
+      if (q.tipo === "patamar") { if (mat === "concreto") bx(q.x1 - q.x0, q.z0, q.y1 - q.y0, M.conc, q.cx, q.z0 / 2, q.cy); else { bx(q.x1 - q.x0, .08, q.y1 - q.y0, mt, q.cx, q.z0 - .04, q.cy); [[q.x0 + .05, q.y0 + .05], [q.x1 - .05, q.y0 + .05], [q.x0 + .05, q.y1 - .05], [q.x1 - .05, q.y1 - .05]].forEach(([x, y]) => bx(.08, q.z0, .08, est, x, q.z0 / 2, y)); } return; }
+      if (q.tipo !== "lance") return; const u = q.u, ax = Math.abs(u[0]) > .5, perp = ax ? [0, 1] : [1, 0];
+      const st = [q.cx - u[0] * q.comp / 2, q.cy - u[1] * q.comp / 2], ee = (q.z1 - q.z0) / (q.k + 1);
+      for (let i = 0; i < q.k; i++) { const c = [st[0] + u[0] * (i + .5) * G.p, st[1] + u[1] * (i + .5) * G.p], z = q.z0 + (i + 1) * ee; tread(c[0], c[1], ax ? G.p + .01 : q.w, ax ? q.w : G.p + .01, z); }
+      if (mat !== "concreto") [-1, 1].forEach(sd => { const o = [perp[0] * sd * (q.w / 2 - .03), perp[1] * sd * (q.w / 2 - .03)]; rail(st[0] + o[0], st[1] + o[1], q.z0 + ee - .12, st[0] + u[0] * q.comp + o[0], st[1] + u[1] * q.comp + o[1], q.z1 - .12); });
+      [-1, 1].forEach(sd => { const o = [perp[0] * sd * (q.w / 2 - .02), perp[1] * sd * (q.w / 2 - .02)]; guarda(st[0] + o[0], st[1] + o[1], q.z0 + ee, st[0] + u[0] * q.comp + o[0], st[1] + u[1] * q.comp + o[1], q.z1); });
+    });
+    if (G.circ) { const c = G.circ, st = .39; bx(.14, c.h + 1.1, .14, M.alu, c.cx, (c.h + 1.1) / 2, c.cy); for (let i = 0; i < c.k; i++) { const an = c.ang - c.sg * (c.k - 1 - i) * st, z = (i + 1) * (c.h / c.k); const gg = new THREE.Group(); gg.position.set(c.cx, z, c.cy); gg.rotation.y = -an; const ms = new THREE.Mesh(new THREE.BoxGeometry(c.r, .045, .32), mt); ms.position.x = c.r / 2; ms.castShadow = true; gg.add(ms); const pst = new THREE.Mesh(new THREE.BoxGeometry(.03, 1.0, .03), M.alu); pst.position.set(c.r - .03, .5, 0); gg.add(pst); grp.add(gg); } }
   }
 
   /* ================= CORTES ================= */
@@ -526,12 +587,35 @@
     if (S.cfg.deck && t.length) { let x0 = 1e9, x1 = -1e9, y1 = -1e9; t.forEach(m => { const C = caixa(m); x0 = Math.min(x0, C.x0); x1 = Math.max(x1, C.x1); y1 = Math.max(y1, C.y1); }); bx(x1 - x0, .12, S.cfg.deck, M.p_deck, (x0 + x1) / 2, Z0 + .08, y1 + S.cfg.deck / 2); M.p_deck.map.repeat.set((x1 - x0) / 2, S.cfg.deck / 2);
       if (S.cfg.pergolado) { const hp = Z0 + 2.75; [[x0 + .1, y1 + S.cfg.deck - .1], [x1 - .1, y1 + S.cfg.deck - .1]].forEach(([x, z]) => bx(.12, hp, .12, M.p_ripado, x, hp / 2, z)); bx(x1 - x0, .15, .08, M.p_ripado, (x0 + x1) / 2, hp, y1 + S.cfg.deck - .1); for (let x = x0 + .2; x < x1; x += .45) bx(.05, .12, S.cfg.deck, M.p_ripado, x, hp + .12, y1 + S.cfg.deck / 2); } }
     // escada
-    const es = escada(); if (es && sup) { const s = S.mods.filter(m => m.nv)[0], zt = base(s) + PA, ver = es.y1 - es.y0 > es.x1 - es.x0, n = 16; for (let i = 0; i < n; i++) { const f = i / n, z = .2 + f * (zt - .2); if (ver) bx(es.x1 - es.x0 - .1, .04, .27, M.alu, (es.x0 + es.x1) / 2, z, es.y1 - .2 - f * (es.y1 - es.y0 - .4)); else bx(.27, .04, es.y1 - es.y0 - .1, M.alu, es.x0 + .2 + f * (es.x1 - es.x0 - .4), z, (es.y0 + es.y1) / 2); } }
+    const G_ = escGeo(); if (G_ && sup) esc3D(G_, add, bx, M, G);
     // cobertura
     if (cob && S.mods.length) { const B = bbox(); let zt = 0; S.mods.forEach(m => zt = Math.max(zt, base(m) + T(m).H)); const xs = S.mods.map(caixa); const x0 = Math.min(...xs.map(c => c.x0)) - .5, x1 = Math.max(...xs.map(c => c.x1)) + .5, y0 = Math.min(...xs.map(c => c.y0)) - .5, y1 = Math.max(...xs.map(c => c.y1)) + .5; const r = bx(x1 - x0, .08, y1 - y0, M.moldura, (x0 + x1) / 2, zt + .5, (y0 + y1) / 2); r.rotation.x = .05; [[x0 + .2, y0 + .2], [x1 - .2, y0 + .2], [x0 + .2, y1 - .2], [x1 - .2, y1 - .2]].forEach(([x, z]) => bx(.1, zt + .5, .1, M.alu, x, (zt + .5) / 2, z)); }
-    // totem da marca
-    if (t.length) { const C = caixa(t[0]); const tx = C.x0 - .9, tz = C.y1 + (S.cfg.deck || 0) + .8; bx(.5, 1.9, .14, MAT["#2c3c52"], tx, .95, tz); bx(.5, .06, .15, M.laranja, tx, 1.7, tz); }
+    // totem da marca (padrão Bruce Containers: emblema, marca, slogan, assinatura grande)
+    if (t.length) { const C = caixa(t[0]), tx = C.x0 - 1.2, tz = C.y1 + (S.cfg.deck || 0) + 1.1; totem3D(tx, tz, bx, M, G); }
     alvoCena.add(G); return G;
+  }
+  const IMG = {}; ["emblema.svg", "assinatura-branca.png"].forEach(n => { const i = new Image(); i.onload = () => { IMG[n] = i; TOT = null; if (cena) refazer3D(); }; i.src = "img/" + n; });
+  let TOT = null;
+  function texTotem() {
+    if (TOT) return TOT; const c = document.createElement("canvas"); c.width = 512; c.height = 1280; const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 1280); gr.addColorStop(0, "#14243a"); gr.addColorStop(1, "#0a1422"); g.fillStyle = gr; g.fillRect(0, 0, 512, 1280);
+    g.fillStyle = "#F28A1E"; g.fillRect(0, 0, 512, 14); g.fillRect(0, 1266, 512, 14); g.fillRect(36, 600, 440, 5);
+    if (IMG["emblema.svg"]) g.drawImage(IMG["emblema.svg"], 76, 90, 360, 264);
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "800 128px 'Barlow Condensed','Arial Narrow',Arial,sans-serif"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 14; g.fillText("BRUCE", 256, 470); g.shadowBlur = 0;
+    g.fillStyle = "#F28A1E"; g.font = "600 40px 'Barlow Condensed','Arial Narrow',Arial,sans-serif"; g.fillText("C O N T A I N E R S", 256, 530);
+    g.fillStyle = "#C9D3DF"; g.font = "italic 500 36px 'Barlow',Arial,sans-serif"; g.fillText("Do aço ao seu lar.", 256, 575);
+    if (IMG["assinatura-branca.png"]) { const im = IMG["assinatura-branca.png"], w = 440, h = w * im.height / im.width; g.drawImage(im, 36, 650 + (300 - h) / 2, w, h); }
+    g.fillStyle = "#fff"; g.font = "700 50px 'Barlow Condensed','Arial Narrow',Arial,sans-serif"; g.fillText("Eng. Bruce Flôres", 256, 1030); g.fillStyle = "#C9D3DF"; g.font = "500 34px 'Barlow',Arial,sans-serif"; g.fillText("Engenheiro Civil", 256, 1080);
+    g.fillStyle = "#F28A1E"; g.font = "700 30px 'Barlow Condensed','Arial Narrow',Arial,sans-serif"; g.fillText("www.brucecontainers.com.br", 256, 1180);
+    const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 8; TOT = new THREE.MeshStandardMaterial({ map: tx, roughness: .45, metalness: .1, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .18 }); return TOT;
+  }
+  function totem3D(x, z, bx, M, G) {
+    const H = 2.4, Wt = .96, D = .22, corpo = new THREE.MeshStandardMaterial({ color: 0x0d192a, metalness: .55, roughness: .35 });
+    bx(Wt + .5, .12, D + .5, M.conc, x, .06, z); bx(Wt + .3, .1, D + .3, corpo, x, .17, z);
+    const ms = [corpo, corpo, corpo, corpo, texTotem(), corpo]; const b = new THREE.Mesh(new THREE.BoxGeometry(Wt, H, D), ms); b.position.set(x, .22 + H / 2, z); b.castShadow = b.receiveShadow = true; G.add(b);
+    [-1, 1].forEach(sd => bx(.035, H, D + .02, M.laranja, x + sd * (Wt / 2 + .012), .22 + H / 2, z));
+    bx(Wt + .08, .05, D + .1, M.laranja, x, .22 + H + .025, z);
+    const luz = new THREE.PointLight(0xffc98a, .5, 3.5); luz.position.set(x, .5, z + .7); G.add(luz);
   }
   function esquadria(gp, f, th, L, g, bx, M, m) {
     const A = AB[gp.a.t], l = gp.s1 - gp.s0, h = gp.z1 - gp.z0, cy = (gp.z0 + gp.z1) / 2, cl = (gp.s0 + gp.s1) / 2, lado = f === "E" || f === "D";
@@ -586,7 +670,7 @@
     if (tp === "L") { add(t, 0, 0); add(t, T({ tipo: t }).L - W, W, 1); }
     if (tp === "sob") { add(t, 0, 0); add(t, 0, 0, 0, 1); }
     if (tp === "sob2") { const a = add(t, 0, 0), b = add(t, 0, W); S.integ[[a.id, b.id].sort().join("|")] = true; add(t, 0, W / 2 + .0, 0, 1).y = 0; }
-    nomes(); exemplo(); selM = S.mods[0]; centralizar(); tudo();
+    nomes(); exemplo(); const up = S.mods.find(m => m.nv); S.cfg.esc = up ? { modelo: "L", mod: up.id, face: "E", pos: 1.2, sent: 1, mat: "metal", guarda: "vidro", larg: .9 } : null; selM = S.mods[0]; centralizar(); tudo();
   }
   function nomes() { S.mods.forEach((m, i) => m.nome = "C" + (i + 1)); }
   function livre(m, f) { const op = { T: "F", F: "T", E: "D", D: "E" }; const c = contatos(m); return c.some(x => x.f === f) ? op[f] : f; }
@@ -606,6 +690,7 @@
     const p = $("#eb-painel"); let h = "";
     if (aba === "cont") {
       h += `<h3>Tipo de container</h3><div class="eb-gr">${Object.entries(TIPOS).map(([k, t]) => `<button type="button" class="eb-item ${selTipo === k ? "on" : ""}" data-tipo="${k}"><b>${t.n}</b><small>${n2(t.L)} × 2,44 m · pé-direito ≈ ${n2(t.iH - .091)} m</small></button>`).join("")}</div>`;
+      h += `<h3>Montar arrastando</h3><p class="eb-p">Arraste um tipo de container até a planta. Para o sobrado, escolha <b>Superior</b> e solte por cima do térreo. No celular, toque no tipo e depois na planta.</p><div class="eb-linha"><button type="button" class="eb-bt ${nvP === 0 ? "eb-on" : ""}" data-nvp="0">Soltar no Térreo</button><button type="button" class="eb-bt ${nvP === 1 ? "eb-on" : ""}" data-nvp="1">Soltar no Superior</button></div>`;
       h += `<h3>Arranjos prontos</h3><div class="eb-gr3">${[["1", "1 container"], ["2", "2 lado a lado"], ["3", "3 lado a lado"], ["L", "Planta em L"], ["sob", "Sobrado"], ["sob2", "Sobrado amplo"]].map(([k, n]) => `<button type="button" class="eb-item" data-arr="${k}"><svg viewBox="0 0 40 32"><path d="${ico[k]}" fill="#24344A" stroke="#F28A1E" stroke-width="1.2"/></svg><small>${n}</small></button>`).join("")}</div>`;
       h += `<h3>Container selecionado</h3>`;
       if (selM) { h += `<p class="eb-p"><b>${selM.nome}</b> · ${T(selM).n} · ${selM.nv ? "pavimento superior" : "térreo"}</p>
@@ -617,6 +702,20 @@
         cts.forEach(c => { h += `<label class="eb-chk"><input type="checkbox" data-integ="${c.o.id}" ${c.integ ? "checked" : ""}> Integrar com ${c.o.nome} (abre a parede com viga de reforço)</label>`; });
       } else h += `<p class="eb-p">Toque em um container na planta ou na maquete.</p>`;
       h += `<button type="button" class="eb-bt eb-larg" id="b-add">+ Adicionar container (${S.mods.length}/4)</button>`;
+    }
+    if (aba === "esc") {
+      const ups = S.mods.filter(m => m.nv);
+      if (!ups.length) h += `<h3>Escada</h3><p class="eb-p">Primeiro monte o sobrado: na aba <b>Containers</b>, escolha <b>Soltar no Superior</b> e arraste um container para cima do térreo (ou use o arranjo pronto "Sobrado").</p>`;
+      else { const e = escCfg(), G = escGeo();
+        h += `<h3>Modelo da escada</h3><div class="eb-gr">${Object.entries(ESC_MOD).map(([k, nm]) => `<button type="button" class="eb-item ${e.modelo === k ? "on" : ""}" data-esm="${k}"><svg viewBox="0 0 40 30">${svgEsc(k)}</svg><b>${nm}</b></button>`).join("")}</div>`;
+        if (ups.length > 1) h += `<label class="eb-lab">Container de chegada</label><select class="eb-sel" id="s-escmod">${ups.map(m => `<option value="${m.id}" ${G.m === m ? "selected" : ""}>${m.nome} · ${T(m).n}</option>`).join("")}</select>`;
+        h += `<label class="eb-lab">Lado do container (${G.m.nome})</label><div class="eb-linha">${[["F", "Frente"], ["T", "Fundos"], ["E", "Esquerda"], ["D", "Direita"]].map(([k, nm]) => `<button type="button" class="eb-bt ${G.f === k ? "eb-on" : ""}" data-esf="${k}">${nm}</button>`).join("")}</div>
+        <label class="eb-lab">Posição ao longo da parede</label><div class="eb-linha"><button type="button" class="eb-bt" data-esp="-0.5">◀◀</button><button type="button" class="eb-bt" data-esp="-0.1">◀</button><button type="button" class="eb-bt" data-esp="0.1">▶</button><button type="button" class="eb-bt" data-esp="0.5">▶▶</button></div>
+        <div class="eb-linha"><button type="button" class="eb-bt" id="b-essent">Inverter o sentido</button><button type="button" class="eb-bt" id="b-esporta">Colocar porta na chegada</button></div><div class="eb-linha"><button type="button" class="eb-bt" id="b-esauto">Posicionar automaticamente (sem colisão)</button></div>
+        <label class="eb-lab">Largura útil</label><div class="eb-linha">${[.8, .9, 1, 1.2].map(v => `<button type="button" class="eb-bt ${Math.abs((e.larg || .9) - v) < .01 ? "eb-on" : ""}" data-esl="${v}">${n2(v)} m</button>`).join("")}</div>
+        <label class="eb-lab">Material</label><select class="eb-sel" id="s-esmat">${Object.entries(ESC_MAT).map(([k, nm]) => `<option value="${k}" ${e.mat === k ? "selected" : ""}>${nm}</option>`).join("")}</select>
+        <label class="eb-lab">Guarda-corpo</label><select class="eb-sel" id="s-esgua">${Object.entries(ESC_GUA).map(([k, nm]) => `<option value="${k}" ${e.guarda === k ? "selected" : ""}>${nm}</option>`).join("")}</select>
+        <div class="eb-info">Altura a vencer: <b>${n2(G.h)} m</b> · <b>${G.nD} degraus</b> · espelho <b>${n2(G.ee * 100, 1)} cm</b> · piso <b>28 cm</b> · Blondel 2e + p = <b>${n2(G.blondel)} m</b> (ideal 0,63 a 0,65). Guarda-corpo com 1,10 m (NBR 14718). A estrutura é detalhada no projeto definitivo.</div>`; }
     }
     if (aba === "aber") {
       h += `<h3>Biblioteca de portas e janelas</h3><p class="eb-p">Escolha e toque na parede, na planta ou na maquete 3D. Toque de novo no item para parar.</p><div class="eb-gr">${Object.entries(AB).map(([k, a]) => `<button type="button" class="eb-item ${modo === k ? "on" : ""}" data-ab="${k}"><svg viewBox="0 0 40 30">${svgAb(k)}</svg><b>${a.n.split(" ").slice(0, 3).join(" ")}</b><small>${a.n.split(" ").slice(3).join(" ")}</small></button>`).join("")}</div>`;
@@ -646,10 +745,11 @@
       <label class="eb-chk"><input type="checkbox" id="c-cob" ${S.cfg.cobertura ? "checked" : ""}> Cobertura independente termoacústica</label>
       <label class="eb-chk"><input type="checkbox" id="c-perg" ${S.cfg.pergolado ? "checked" : ""}> Pergolado sobre o deck</label>
       <h3>Deck na frente</h3><div class="eb-linha">${[0, 2, 3, 4].map(d => `<button type="button" data-deck="${d}" class="eb-bt ${S.cfg.deck === d ? "eb-on" : ""}">${d ? d + " m" : "Sem deck"}</button>`).join("")}</div>
-      ${S.mods.some(m => m.nv) ? `<h3>Escada do sobrado</h3><div class="eb-linha"><button type="button" class="eb-bt ${S.cfg.escada === "E" ? "eb-on" : ""}" data-esc="E">Lado esquerdo</button><button type="button" class="eb-bt ${S.cfg.escada === "D" ? "eb-on" : ""}" data-esc="D">Lado direito</button></div>` : ""}`;
+`;
     }
     p.innerHTML = h; p.querySelectorAll("[data-bg]").forEach(el => el.style.background = el.dataset.bg);
   }
+  function svgEsc(k) { const c = '<rect x="2" y="2" width="36" height="9" fill="#24344A"/>', o = 'fill="#F28A1E" stroke="#0D192A" stroke-width=".6"'; return c + ({ reta_front: `<rect x="16" y="11" width="9" height="17" ${o}/>`, reta_lat: `<rect x="4" y="12" width="26" height="7" ${o}/><rect x="30" y="12" width="6" height="7" fill="#ffc46b"/>`, L: `<rect x="22" y="11" width="8" height="10" ${o}/><rect x="22" y="21" width="8" height="7" fill="#ffc46b"/><rect x="6" y="21" width="16" height="7" ${o}/>`, U: `<rect x="14" y="11" width="7" height="11" ${o}/><rect x="22" y="11" width="7" height="11" ${o}/><rect x="14" y="22" width="15" height="6" fill="#ffc46b"/>`, caracol: `<circle cx="20" cy="20" r="8.5" ${o}/><circle cx="20" cy="20" r="1.6" fill="#0D192A"/>` })[k]; }
   function svgAb(k) { const A = AB[k]; const w = A.w / 3 * 34, x = 20 - w / 2, y0 = 27 - (A.p + (A.orig ? 2.4 : A.h)) * 9, hh = (A.orig ? 2.4 : A.h) * 9; return `<rect x="2" y="3" width="36" height="24" fill="#24344A"/><rect x="${x}" y="${y0}" width="${w}" height="${hh}" fill="${A.vidro ? "#8fc3e0" : A.orig ? "#3C5068" : "#a8743f"}" stroke="#F28A1E" stroke-width="1"/>`; }
   function limites() {
     const { er, av } = validar(); $("#eb-limites").innerHTML = `<b>LIMITES TÉCNICOS</b> ${er.length ? `<span class="er">· ${er.length} ajuste(s) necessário(s)</span>` : `<span class="ok">· tudo dentro dos limites</span>`}<ul>${er.map(t => `<li class="er">${t}</li>`).join("")}${av.map(t => `<li class="av">${t}</li>`).join("")}</ul>`;
@@ -677,7 +777,8 @@
     c.addEventListener("pointerdown", e => {
       if (!vista) return; const [x, y] = pt(e); const mods = S.mods.filter(m => m.nv === nvP);
       const m = mods.find(m => { const B = caixa(m); return x > B.x0 - .2 && x < B.x1 + .2 && y > B.y0 - .2 && y < B.y1 + .2; });
-      if (modo && modo !== "div" && m) { const [u, v] = local(m, x, y), L = T(m).L; const dists = { T: Math.abs(v), F: Math.abs(W - v), E: Math.abs(u), D: Math.abs(L - u) }; const f = Object.keys(dists).sort((a, b) => dists[a] - dists[b])[0]; if (dists[f] < .6) colocarAbertura(m, f, u, v); else toast("Toque perto de uma parede externa."); return; }
+      if (modo === "colocarC") { colocarContainer(selTipo, x, y); modo = null; return; }
+      if (modo && modo !== "div" && modo !== "colocarC" && m) { const [u, v] = local(m, x, y), L = T(m).L; const dists = { T: Math.abs(v), F: Math.abs(W - v), E: Math.abs(u), D: Math.abs(L - u) }; const f = Object.keys(dists).sort((a, b) => dists[a] - dists[b])[0]; if (dists[f] < .6) colocarAbertura(m, f, u, v); else toast("Toque perto de uma parede externa."); return; }
       if (modo === "div" && m) { const [u] = local(m, x, y), e1 = eL(m), L = T(m).L; const ex = S.parts.filter(p => p.mod === m.id).map(p => p.u).concat([e1, L - e1]); if (ex.some(q => Math.abs(q - u) < .9)) return toast("Divisórias precisam de pelo menos 0,90 m entre si e das pontas."); marcar(); const p = { id: gid("P"), mod: m.id, u: +u.toFixed(2), t: "dw", porta: "abrir80", pv: 1.2 }; S.parts.push(p); selP = p; modo = null; selM = m; tudo(); return; }
       if (!m) { selM = null; selC = null; selP = null; tudoLeve(); return; }
       selM = m; const [u] = local(m, x, y); const cp = comps(m).find(q => u > q.u0 && u < q.u1); selC = cp ? { m, i: cp.i } : null; selP = S.parts.find(p => p.mod === m.id && Math.abs(p.u - u) < .15) || null;
@@ -691,6 +792,28 @@
     const solta = () => { if (arrasto && arrasto.marc) { tudo(); } arrasto = null; }; c.addEventListener("pointerup", solta); c.addEventListener("pointercancel", solta);
     new ResizeObserver(() => { desenharPlantaTela(); }).observe(c); new ResizeObserver(() => desenharCorteTela()).observe($("#cv-corte"));
   }
+  function colocarContainer(tipo, x, y) {
+    if (S.mods.length >= 4) return toast("O esboço aceita até 4 containers.");
+    const nv = nvP; if (nv && S.mods.filter(m => m.nv).length >= 2) return toast("Máximo de 2 containers no pavimento superior.");
+    if (nv && !S.mods.some(m => !m.nv)) return toast("Coloque primeiro um container no térreo.");
+    const m = { id: gid("M"), tipo, x: 0, y: 0, rot: 0, nv };
+    if (nv) { const baixo = S.mods.filter(o => !o.nv), dist = o => { const C = caixa(o); return Math.hypot(clamp(x, C.x0, C.x1) - x, clamp(y, C.y0, C.y1) - y); }; const alvo = baixo.slice().sort((a, b) => dist(a) - dist(b))[0]; m.rot = alvo.rot; const C = caixa(alvo), [w, dd] = pe(m); if (!m.rot) { m.y = C.y0; m.x = +clamp(x - w / 2, C.x0, Math.max(C.x0, C.x1 - w)).toFixed(2); } else { m.x = C.x0; m.y = +clamp(y - dd / 2, C.y0, Math.max(C.y0, C.y1 - dd)).toFixed(2); } }
+    else { const [w, dd] = pe(m); let nx = x - w / 2, ny = y - dd / 2; S.mods.forEach(o => { const B = caixa(o); [B.x0, B.x1, B.x0 - w, B.x1 - w].forEach(v => { if (Math.abs(nx - v) < .6) nx = v; }); [B.y0, B.y1, B.y0 - dd, B.y1 - dd].forEach(v => { if (Math.abs(ny - v) < .6) ny = v; }); }); m.x = +nx.toFixed(2); m.y = +ny.toFixed(2); }
+    marcar(); S.mods.push(m); selM = m;
+    if (nv) { const e = escCfg(); if (!S.mods.find(q => q.id === e.mod && q.nv) || escColide(escGeo())) { e.mod = e.mod && S.mods.find(q => q.id === e.mod && q.nv) ? e.mod : m.id; escAuto(); } }
+    toast(`${TIPOS[tipo].n} colocado no ${nv ? "pavimento superior" : "térreo"}. Arraste na planta para ajustar.`); tudo();
+  }
+  function arrastoBiblioteca() {
+    let fan = null, tipo = null;
+    $("#eb-painel").addEventListener("pointerdown", e => {
+      const card = e.target.closest("[data-tipo]"); if (!card) return; tipo = card.dataset.tipo;
+      if (e.pointerType !== "mouse") { selTipo = tipo; modo = "colocarC"; setTimeout(() => toast(`Agora toque na planta onde fica o container (${nvP ? "pavimento superior" : "térreo"}).`), 50); return; }
+      fan = document.createElement("div"); fan.className = "eb-fantasma"; fan.textContent = "＋ " + TIPOS[tipo].n + (nvP ? " · superior" : " · térreo"); document.body.appendChild(fan);
+      const mv = ev => { fan.style.left = ev.clientX + 12 + "px"; fan.style.top = ev.clientY + 12 + "px"; };
+      const up = ev => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); fan.remove(); fan = null; const r = cvP().getBoundingClientRect(); if (vista && ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom) { const [x, y] = vista.toM((ev.clientX - r.left) * vista.dp, (ev.clientY - r.top) * vista.dp); colocarContainer(tipo, x, y); } };
+      mv(e); document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+    });
+  }
   function abas() { $$(".eb-abas button").forEach(b => b.classList.toggle("on", b.dataset.aba === aba)); if (aba !== "aber" && modo && modo !== "div") modo = null; painel(); }
   function tudoLeve() { painel(); desenharPlantaTela(); desenharCorteTela(); limites(); }
   function tudo() { nomes(); if (selM && !S.mods.includes(selM)) selM = S.mods.find(m => m.id === selM.id) || null; if (selP) selP = S.parts.find(p => p.id === selP.id) || null; if (selC) { const m = S.mods.find(x => x.id === selC.m.id); selC = m ? { m, i: selC.i } : null; } if (selC && !comps(selC.m)[selC.i]) selC = null; painel(); desenharPlantaTela(); refazer3D(); desenharCorteTela(); limites(); salvar(); }
@@ -701,12 +824,20 @@
       if (d.arr) return arranjo(d.arr);
       if (d.mv && selM) { const [a, c] = d.mv.split(",").map(Number); marcar(); selM.x = +(selM.x + a * .1).toFixed(2); selM.y = +(selM.y + c * .1).toFixed(2); return tudo(); }
       if (b.id === "b-girar" && selM) { marcar(); selM.rot = selM.rot ? 0 : 1; return tudo(); }
-      if (b.id === "b-nivel" && selM) { if (!selM.nv && S.mods.filter(m => m.nv).length >= 2) return toast("Máximo de 2 containers no pavimento superior."); marcar(); selM.nv = selM.nv ? 0 : 1; nvP = selM.nv; nivBt(); return tudo(); }
+      if (b.id === "b-nivel" && selM) { if (!selM.nv && S.mods.filter(m => m.nv).length >= 2) return toast("Máximo de 2 containers no pavimento superior."); marcar(); selM.nv = selM.nv ? 0 : 1; nvP = selM.nv; nivBt(); if (selM.nv) { const e = escCfg(); if (!S.mods.find(q => q.id === e.mod && q.nv)) { e.mod = selM.id; escAuto(); } } return tudo(); }
       if (b.id === "b-dup" && selM) { if (S.mods.length >= 4) return toast("O esboço aceita até 4 containers."); marcar(); const [w, dd] = pe(selM); const m = Object.assign({}, selM, { id: gid("M"), y: selM.y + dd + .02 }); S.mods.push(m); selM = m; return tudo(); }
-      if (b.id === "b-rem" && selM) { marcar(); const id = selM.id; S.mods = S.mods.filter(m => m.id !== id); S.abs = S.abs.filter(a => a.mod !== id); S.parts = S.parts.filter(p => p.mod !== id); delete S.comps[id]; selM = S.mods[0] || null; selC = null; return tudo(); }
+      if (b.id === "b-rem" && selM) { marcar(); const id = selM.id; S.mods = S.mods.filter(m => m.id !== id); S.abs = S.abs.filter(a => a.mod !== id); S.parts = S.parts.filter(p => p.mod !== id); delete S.comps[id]; if (S.cfg.esc && S.cfg.esc.mod === id) S.cfg.esc.mod = null; selM = S.mods[0] || null; selC = null; return tudo(); }
       if (b.id === "b-add") { if (S.mods.length >= 4) return toast("O esboço aceita até 4 containers."); marcar(); let y = 0; S.mods.filter(m => !m.nv).forEach(m => { const B = caixa(m); y = Math.max(y, B.y1); }); const m = { id: gid("M"), tipo: selTipo, x: 0, y: S.mods.length ? y + 1 : 0, rot: 0, nv: 0 }; S.mods.push(m); selM = m; if (S.mods.length === 1) centralizar(); return tudo(); }
       if (d.integ && selM) { marcar(); const k = [selM.id, d.integ].sort().join("|"); S.integ[k] = b.checked; return tudo(); }
       if (d.ab) { modo = modo === d.ab ? null : d.ab; painel(); if (modo) toast("Agora toque na parede onde ela fica."); return; }
+      if (d.nvp != null) { nvP = +d.nvp; nivBt(); desenharPlantaTela(); painel(); return; }
+      if (d.esm) { marcar(); escCfg().modelo = d.esm; return tudo(); }
+      if (d.esf) { marcar(); const e = escCfg(); e.face = d.esf; e.pos = null; return tudo(); }
+      if (d.esp) { const G = escGeo(); if (!G) return; marcar(); escCfg().pos = +clamp(G.s + +d.esp, .45, comprFace(G.m, G.f) - .45).toFixed(2); return tudo(); }
+      if (b.id === "b-essent") { marcar(); const e = escCfg(); e.sent = -(e.sent || 1); return tudo(); }
+      if (b.id === "b-esporta") { const G = escGeo(); if (!G) return; if (S.abs.some(a => a.mod === G.m.id && a.face === G.f && Math.abs(a.pos - G.s) < 1)) return toast("Já existe uma abertura nesse ponto da parede."); marcar(); S.abs.push({ id: gid("A"), mod: G.m.id, face: G.f, pos: +clamp(G.s, .75, comprFace(G.m, G.f) - .75).toFixed(2), t: "porta90" }); toast("Porta colocada na chegada da escada."); return tudo(); }
+      if (d.esl) { marcar(); escCfg().larg = +d.esl; return tudo(); }
+      if (b.id === "b-esauto") { marcar(); toast(escAuto() ? "Escada posicionada num lado livre." : "Não achei lado livre: mova o container superior."); return tudo(); }
       if (d.amv) { const [id, dv] = d.amv.split(","); const a = S.abs.find(x => x.id === id); marcar(); const m = S.mods.find(x => x.id === a.mod), A = AB[a.t]; a.pos = +clamp(a.pos + +dv, .3 + A.w / 2, comprFace(m, a.face) - .3 - A.w / 2).toFixed(2); return tudo(); }
       if (d.alado) { const a = S.abs.find(x => x.id === d.alado); marcar(); a.lado = -(a.lado || 1); return tudo(); }
       if (d.arem) { marcar(); S.abs = S.abs.filter(x => x.id !== d.arem); return tudo(); }
@@ -725,11 +856,13 @@
       if (b.id === "c-cob") { marcar(); S.cfg.cobertura = b.checked; mostrarCob = b.checked; $("#b-cob").classList.toggle("on", mostrarCob); return tudo(); }
       if (b.id === "c-perg") { marcar(); S.cfg.pergolado = b.checked; if (b.checked && !S.cfg.deck) S.cfg.deck = 3; return tudo(); }
       if (d.deck != null) { marcar(); S.cfg.deck = +d.deck; return tudo(); }
-      if (d.esc) { marcar(); S.cfg.escada = d.esc; return tudo(); }
     });
     $("#eb-painel").addEventListener("change", e => {
       const b = e.target, d = b.dataset;
       if (b.id === "s-tipo" && selM) { marcar(); selM.tipo = b.value; const L = T(selM).L; S.abs = S.abs.filter(a => a.mod !== selM.id || a.pos + AB[a.t].w / 2 < comprFace(selM, a.face) - .3); S.parts = S.parts.filter(p => p.mod !== selM.id || p.u < L - eL(selM) - .9); return tudo(); }
+      if (b.id === "s-escmod") { marcar(); const e = escCfg(); e.mod = b.value; e.pos = null; return tudo(); }
+      if (b.id === "s-esmat") { marcar(); escCfg().mat = b.value; return tudo(); }
+      if (b.id === "s-esgua") { marcar(); escCfg().guarda = b.value; return tudo(); }
       if (b.id === "s-ved") { marcar(); S.cfg.ved = b.value; return tudo(); }
       if (b.id === "s-forro") { marcar(); S.cfg.forro = b.value; return tudo(); }
       if (d.pt) { const p = S.parts.find(x => x.id === d.pt); marcar(); p.t = b.value; return tudo(); }
@@ -747,12 +880,12 @@
       e.preventDefault(); const f = e.target, cl = {}; ["nome", "email", "cidade", "uf", "loteF", "loteP"].forEach(k => cl[k] = (f.elements[k].value || "").trim());
       S = salvo && salvo.cliente && salvo.cliente.email === cl.email && salvo.mods && salvo.mods.length ? salvo : novo(); S.cliente = Object.assign(S.cliente || {}, cl);
       $("#eb-entrada").hidden = true; $("#eb-app").hidden = false; $("#eb-cliente").textContent = `${cl.nome} · ${cl.cidade}-${cl.uf}`;
-      iniciar3D(); eventosPlanta(); cliquesPainel();
+      iniciar3D(); eventosPlanta(); cliquesPainel(); arrastoBiblioteca();
       if (!S.mods.length) arranjo("1"); else { selM = S.mods[0]; centralizar(); tudo(); }
       $("#eb-obs").value = S.obs || "";
       window.BC_avisar && window.BC_avisar("Esboço iniciado - Bruce Containers", `${cl.nome} · ${cl.cidade}-${cl.uf}\n${cl.email}`);
     });
-    if (/abrir/.test(location.search)) { $("#eb-abrir").hidden = false; $("#eb-abrir-arq").addEventListener("change", async e => { try { const j = JSON.parse(await e.target.files[0].text()); const st = j.esboco || j; S = st; $("#eb-entrada").hidden = true; $("#eb-app").hidden = false; $("#eb-cliente").textContent = `${(st.ficha && st.ficha.nomeCompleto) || st.cliente.nome} · ${st.cliente.cidade}-${st.cliente.uf}`; iniciar3D(); eventosPlanta(); cliquesPainel(); selM = S.mods[0]; centralizar(); tudo(); $("#eb-obs").value = S.obs || ""; } catch (err) { alert("Arquivo inválido."); } }); }
+    if (/abrir/.test(location.search)) { $("#eb-abrir").hidden = false; $("#eb-abrir-arq").addEventListener("change", async e => { try { const j = JSON.parse(await e.target.files[0].text()); const st = j.esboco || j; S = st; $("#eb-entrada").hidden = true; $("#eb-app").hidden = false; $("#eb-cliente").textContent = `${(st.ficha && st.ficha.nomeCompleto) || st.cliente.nome} · ${st.cliente.cidade}-${st.cliente.uf}`; iniciar3D(); eventosPlanta(); cliquesPainel(); arrastoBiblioteca(); selM = S.mods[0]; centralizar(); tudo(); $("#eb-obs").value = S.obs || ""; } catch (err) { alert("Arquivo inválido."); } }); }
     $$(".eb-abas button").forEach(b => b.addEventListener("click", () => { aba = b.dataset.aba; abas(); }));
     $$(".eb-jan-planta .eb-nivs button").forEach(b => b.addEventListener("click", () => { nvP = +b.dataset.nv; nivBt(); desenharPlantaTela(); }));
     $("#b-teto").addEventListener("click", e => { mostrarTeto = !mostrarTeto; e.target.classList.toggle("on", !mostrarTeto); refazer3D(); });
@@ -771,7 +904,7 @@
   /* API para a ficha, o levantamento e as folhas */
   window.BC_ESB = {
     get S() { return S; }, TIPOS, AB, IT, AMB, PISOS, PAREDES, VED, FORROS, DIV, PDIV, CORES, W, EP, Z0, PA,
-    T, eL, pd, pe, caixa, comps, layout, contatos, escada, base, comprFace, itensDe, validar, bbox, n2,
+    escGeo, ESC_MOD, ESC_MAT, ESC_GUA, T, eL, pd, pe, caixa, comps, layout, contatos, base, comprFace, itensDe, validar, bbox, n2,
     desenharPlanta, desenharCorte, definirCorte, montarCena, posCam, mats, salvar,
     corteFixo: (long, flip) => { const az0 = cam3.az; cam3.az = long ? (flip ? Math.PI : 0) : (flip ? Math.PI / 2 : -Math.PI / 2); const k = definirCorte(); cam3.az = az0; return k; }
   };
