@@ -50,21 +50,65 @@ window.BC_CONFIG = {
      Com ele ligado, o atendimento responde qualquer pergunta fora da base técnica.
      Deixe "" para usar só a base técnica própria do site. */
   cerebroURL: "",
-  vozBase: "https://cdn.jsdelivr.net/gh/Brucecps/brucecontainers@main/voz3/", // falas da Avrill
 
-  /* ---------- PREÇOS DE REFERÊNCIA DO SIMULADOR (R$) ----------
-     Faixas de mercado usadas só para a estimativa inicial do site.
-     Ajuste quando quiser: o valor final sempre sai da análise do croqui. */
+  /* ---------- ESBOÇO DO MEU PROJETO (envio por e-mail com anexos) ----------
+     Endereço do módulo de envio (Worker). Vazio = ficha e levantamento chegam pelo formulário
+     do site e o cliente baixa o anteprojeto na tela. */
+  esbocoEnvio: "",
+  vozBase: "https://cdn.jsdelivr.net/gh/Brucecps/brucecontainers@main/voz4/", // falas da Avrill
+
+  /* ---------- PRÉ-AVALIAÇÃO ORÇAMENTÁRIA INDICATIVA (R$) ----------
+     Referências não vinculantes. O orçamento definitivo é sempre do Eng. Bruce Flôres.
+     Containers: valores em reais fixados na PTAX-base abaixo; o site corrige todo dia
+     pela PTAX do Banco Central (fator = PTAX do dia ÷ PTAX-base). */
   precos: {
-    execucaoM2: { essencial: [1500, 1900], conforto: [2000, 2600], premium: [2700, 3600] },
-    container: {           // venda de container (unidade, sem frete)
-      "10DC": [6500, 9500], "20DC": [8000, 12000], "20HC": [9500, 14000],
-      "40DC": [13000, 19000], "40HC": [15000, 22000], "20RF": [16000, 26000],
-      "40RF": [24000, 38000], "20OT": [11000, 17000], "40OT": [17000, 26000]
+    cambio: { base: 5.7868, data: "15/12/2026" },   // PTAX de venda (BCB) da data em que os valores foram fixados
+    execucaoM2: { essencial: [1300, 1700], conforto: [1700, 2300], premium: [2300, 3000] },
+    container: {           // usado com vistoria técnica (classes A/B), saída do pátio, sem frete
+      "10DC": [5200, 6400], "20DC": [7000, 8400], "20HC": [7800, 9200],
+      "40DC": [8400, 9800], "40HC": [9000, 10400], "20RF": [11500, 15000],
+      "40RF": [16500, 23000], "20OT": [9800, 12500], "40OT": [13500, 17500]
+    },
+    containerNovo: {       // novo (one trip), saída do pátio, sem frete — modelos sem valor = sob consulta
+      "20DC": [15000, 17500], "20HC": [16500, 19000], "40DC": [19500, 23000], "40HC": [22000, 25500]
     },
     projeto: null,         // ex.: { estudo: 0, anteprojeto: 0, legal: 0, executivo: 0 } — null = "sob consulta"
-    extras: { deck: [650, 950], pergolado: [700, 1100], cobertura: [380, 620], solar: [16000, 26000], piscina: [38000, 65000], fundacao: [3500, 9000] },
-    freteKm: [9, 14],      // carreta/munck por km rodado (referência)
-    freteMinimo: 1800
+    extras: { deck: [600, 900], pergolado: [650, 1000], cobertura: [350, 560], solar: [15000, 24000], piscina: [36000, 60000], fundacao: [3200, 8000] }
   }
 };
+
+/* ---------- cotação oficial do dólar (PTAX · Banco Central) ---------- */
+(function () {
+  const C = window.BC_CONFIG, P = C.precos, base = P.cambio.base;
+  const st = { valor: base, data: P.cambio.data, fonte: "PTAX · Banco Central", ok: false };
+  try { const s = JSON.parse(localStorage.getItem("bc_cambio") || "null"); if (s && s.d && Date.now() - s.t < 4 * 3600e3) Object.assign(st, s.d, { ok: true }); } catch (e) { }
+  const dd = d => String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+  const us = d => String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "-" + d.getFullYear();
+  const limite = (pr, ms) => Promise.race([pr, new Promise((_, n) => setTimeout(() => n(new Error("tempo")), ms))]);
+  async function ptax() {
+    const fim = new Date(), ini = new Date(Date.now() - 10 * 864e5);
+    const u = "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='" + us(ini) + "'&@dataFinalCotacao='" + us(fim) + "'&$format=json&$orderby=dataHoraCotacao%20desc&$top=1";
+    const j = await (await fetch(u)).json(), v = j.value && j.value[0];
+    return v ? { valor: +v.cotacaoVenda, data: dd(new Date(v.dataHoraCotacao.slice(0, 10) + "T12:00:00")), fonte: "PTAX · Banco Central" } : null;
+  }
+  async function reserva() {
+    const j = await (await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL")).json(), v = j.USDBRL;
+    return v ? { valor: +v.bid, data: dd(new Date(+v.timestamp * 1000)), fonte: "dólar comercial" } : null;
+  }
+  const pronto = (async () => {
+    if (st.ok) return st;
+    for (const f of [ptax, reserva]) {
+      try { const r = await limite(f(), 6000); if (r && r.valor > 3 && r.valor < 15) { Object.assign(st, r, { ok: true }); try { localStorage.setItem("bc_cambio", JSON.stringify({ t: Date.now(), d: r })); } catch (e) { } break; } } catch (e) { }
+    }
+    return st;
+  })();
+  const arred = v => Math.round(v / 50) * 50;
+  const brl = n => "R$ " + Math.round(n).toLocaleString("pt-BR");
+  window.BC_CAMBIO = {
+    estado: st, pronto,
+    fator: () => st.valor / base,
+    container(id, novo) { const t = (novo ? P.containerNovo : P.container) || {}, r = t[id]; if (!r) return null; const f = st.valor / base; return [arred(r[0] * f), arred(r[1] * f)]; },
+    faixa(r) { return r ? brl(r[0]) + " a " + brl(r[1]) : "sob consulta"; },
+    dolar() { return "R$ " + st.valor.toFixed(4).replace(".", ",") + " (" + st.fonte + ", " + st.data + ")"; }
+  };
+})();

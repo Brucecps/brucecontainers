@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https://formsubmit.co https://ntfy.sh https://*.brucecontainers.com.br https://*.workers.dev https://viacep.com.br https://olinda.bcb.gov.br https://economia.awesomeapi.com.br; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crie o esboço do seu projeto · Bruce Containers</title>
+<meta name="description" content="Monte você mesmo o esboço do seu projeto em container: planta baixa, maquete 3D editável e cortes automáticos. Receba o anteprojeto conceitual no seu e-mail.">
+<meta name="theme-color" content="#0D192A">
+<link rel="icon" href="img/icone-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/esboco.css?v=1">
+<script src="config.js?v=12" defer></script>
+<script src="vendor/three.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/" crossorigin="anonymous" defer></script>
+<script src="js/esboco.js?v=1" defer></script>
+<script src="js/esboco-folha.js?v=1" defer></script>
+</head>
+<body>
+<header class="eb-topo">
+  <a class="eb-marca" href="./" aria-label="Bruce Containers · voltar ao site"><img src="img/emblema.svg" alt="" width="50" height="36"><span><b>BRUCE</b><i>CONTAINERS</i></span></a>
+  <div class="eb-tit"><b>ESBOÇO DO MEU PROJETO</b><span id="eb-cliente">Monte o seu container do seu jeito</span></div>
+  <div class="eb-acoes">
+    <button type="button" class="eb-bt" id="eb-desfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+    <button type="button" class="eb-bt" id="eb-refazer" title="Refazer (Ctrl+Y)">↷ Refazer</button>
+    <button type="button" class="eb-bt eb-ajuda-bt" id="eb-ajuda">Como usar</button>
+  </div>
+</header>
+
+<!-- ficha curta de entrada -->
+<div class="eb-modal" id="eb-entrada">
+  <form class="eb-card" id="f-entrada" autocomplete="on">
+    <img class="eb-card-emb" src="img/emblema.svg" alt="" width="90" height="66">
+    <h1>Crie o esboço do <span>seu projeto</span></h1>
+    <p class="eb-lead">Monte o seu container em <b>planta baixa</b>, <b>maquete 3D</b> e <b>cortes automáticos</b>. No final, você recebe no seu e-mail o <b>anteprojeto conceitual</b> com a planta humanizada e a perspectiva 3D, assinado pelo Eng. Bruce Flôres.</p>
+    <div class="eb-grid2">
+      <label>Seu nome<input name="nome" required maxlength="60" autocomplete="name"></label>
+      <label>Seu e-mail<input name="email" type="email" required maxlength="80" autocomplete="email"></label>
+      <label>Cidade da obra<input name="cidade" required maxlength="50" autocomplete="address-level2"></label>
+      <label>UF<select name="uf" required><option value="">—</option></select></label>
+      <label>Lote · frente (m) <small>opcional</small><input name="loteF" type="number" min="3" max="200" step="0.01" inputmode="decimal"></label>
+      <label>Lote · fundo (m) <small>opcional</small><input name="loteP" type="number" min="5" max="400" step="0.01" inputmode="decimal"></label>
+    </div>
+    <p class="eb-mini">Seus dados são usados apenas para preparar o seu esboço e a proposta do Eng. Bruce Flôres (veja a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>).</p>
+    <button class="eb-verde" type="submit">Começar meu esboço</button>
+    <a class="eb-voltar" href="./">Voltar ao site</a>
+    <label class="eb-abrir" id="eb-abrir" hidden>Abrir arquivo de esboço (.json)<input type="file" accept=".json,application/json" id="eb-abrir-arq"></label>
+  </form>
+</div>
+
+<main class="eb-app" id="eb-app" hidden>
+  <aside class="eb-lado" id="eb-lado">
+    <nav class="eb-abas" role="tablist">
+      <button type="button" data-aba="cont" class="on">Containers</button>
+      <button type="button" data-aba="aber">Portas e janelas</button>
+      <button type="button" data-aba="amb">Ambientes</button>
+      <button type="button" data-aba="mat">Materiais</button>
+      <button type="button" data-aba="ext">Área externa</button>
+    </nav>
+    <div class="eb-painel" id="eb-painel"></div>
+    <div class="eb-limites" id="eb-limites"></div>
+  </aside>
+
+  <section class="eb-janelas">
+    <div class="eb-trocar" role="tablist">
+      <button type="button" data-j="planta" class="on">Planta</button>
+      <button type="button" data-j="tresd">3D</button>
+      <button type="button" data-j="corte">Cortes</button>
+    </div>
+    <div class="eb-jan eb-jan-planta on" id="j-planta">
+      <div class="eb-jcab"><b>1 · PLANTA BAIXA</b><span class="eb-nivs"><button type="button" data-nv="0" class="on">Térreo</button><button type="button" data-nv="1">Superior</button></span></div>
+      <canvas id="cv-planta"></canvas>
+      <p class="eb-dica" id="dica-planta">Arraste um container para mover · toque em um ambiente para configurar</p>
+    </div>
+    <div class="eb-jan eb-jan-3d" id="j-tresd">
+      <div class="eb-jcab"><b>2 · MAQUETE 3D</b><span class="eb-nivs"><button type="button" id="b-teto" class="on">Sem teto</button><button type="button" id="b-cob">Cobertura</button><button type="button" id="b-sup">Superior</button><button type="button" id="b-centro">Centralizar</button></span></div>
+      <div class="eb-3d" id="cx-3d"></div>
+      <p class="eb-dica" id="dica-3d">Gire com um dedo ou o mouse · aproxime com pinça ou roda</p>
+    </div>
+    <div class="eb-jan eb-jan-corte" id="j-corte">
+      <div class="eb-jcab"><b>3 · CORTES</b><span id="corte-nome">automático pela rotação da maquete</span></div>
+      <canvas id="cv-corte"></canvas>
+    </div>
+  </section>
+
+  <footer class="eb-rodape">
+    <label class="eb-obs">Observações gerais para o engenheiro<textarea id="eb-obs" maxlength="2000" placeholder="Ex.: quero uma suíte maior, área gourmet com churrasqueira, cores que gosto, ideias e referências…"></textarea></label>
+    <button type="button" class="eb-verde eb-final" id="eb-finalizar">Finalizar meu esboço de projeto</button>
+  </footer>
+</main>
+
+<!-- ficha completa -->
+<div class="eb-modal" id="eb-ficha" hidden>
+  <form class="eb-card eb-card-largo" id="f-ficha" novalidate>
+    <div class="eb-passos" id="eb-passos"></div>
+    <div id="eb-etapas"></div>
+    <p class="eb-erro" id="eb-ficha-erro" role="alert"></p>
+    <div class="eb-nav"><button type="button" class="eb-bt" id="f-voltar">Voltar</button><button type="button" class="eb-laranja" id="f-avancar">Continuar</button></div>
+  </form>
+</div>
+
+<!-- envio -->
+<div class="eb-modal" id="eb-envio" hidden>
+  <div class="eb-card">
+    <img class="eb-card-emb" src="img/emblema.svg" alt="" width="90" height="66">
+    <h2 id="env-tit">Preparando o seu anteprojeto…</h2>
+    <div class="eb-barra"><i id="env-barra"></i></div>
+    <p class="eb-lead" id="env-txt">Desenhando a planta humanizada e a perspectiva 3D em alta resolução.</p>
+    <div id="env-fim" hidden>
+      <img id="env-prev" alt="Anteprojeto conceitual" class="eb-prev">
+      <a class="eb-laranja" id="env-baixar" download>Baixar meu anteprojeto (PDF)</a>
+      <a class="eb-voltar" href="./">Voltar ao site</a>
+    </div>
+  </div>
+</div>
+
+<div class="eb-modal" id="eb-ajuda-m" hidden>
+  <div class="eb-card eb-card-largo">
+    <h2>Como montar o seu esboço</h2>
+    <ol class="eb-lista">
+      <li><b>Containers:</b> escolha um arranjo pronto ou adicione até 4 containers (20' ou 40', Dry ou High Cube). Arraste na planta, gire e empilhe para fazer um sobrado.</li>
+      <li><b>Portas e janelas:</b> escolha o item na biblioteca e toque na parede, na planta ou na maquete 3D.</li>
+      <li><b>Ambientes:</b> crie divisórias de drywall e defina cada ambiente: sala, cozinha, quartos, banheiro, lavanderia… Os móveis entram sozinhos e você escolhe quais quer.</li>
+      <li><b>Materiais e área externa:</b> piso, paredes, isolamento, forro, cor da fachada, ripado, cobertura, deck e pergolado.</li>
+      <li>Os <b>cortes</b> mudam sozinhos conforme você gira a maquete. Os <b>limites técnicos</b> aparecem embaixo da biblioteca.</li>
+      <li>Escreva suas observações e toque em <b>Finalizar meu esboço de projeto</b>.</li>
+    </ol>
+    <button type="button" class="eb-laranja" data-fechar>Entendi</button>
+  </div>
+</div>
+<div class="eb-toast" id="eb-toast" role="status"></div>
+</body>
+</html>

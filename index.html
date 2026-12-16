@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https://api.github.com https://formsubmit.co https://ntfy.sh https://*.brucecontainers.com.br https://*.workers.dev; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https://api.github.com https://formsubmit.co https://ntfy.sh https://*.brucecontainers.com.br https://*.workers.dev https://olinda.bcb.gov.br https://economia.awesomeapi.com.br; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bruce Containers · Casas e Projetos em Container | Do aço ao seu lar.</title>
@@ -25,17 +25,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=7">
+<link rel="stylesheet" href="css/estilo.css?v=12">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"HomeAndConstructionBusiness","name":"Bruce Containers","slogan":"Do aço ao seu lar.","url":"https://www.brucecontainers.com.br/","image":"https://www.brucecontainers.com.br/img/compartilhar.jpg","logo":"https://www.brucecontainers.com.br/img/icone-512.png","email":"brucengenhariamodular@outlook.com","address":{"@type":"PostalAddress","addressLocality":"Campinas","addressRegion":"SP","addressCountry":"BR"},"areaServed":["Campinas","Região Metropolitana de Campinas","São Paulo","Brasil"],"founder":{"@type":"Person","name":"Bruce Flôres","jobTitle":"Engenheiro Civil"},"makesOffer":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Projeto exclusivo customizado em container"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Projeto e execução de casas e comércios em container"}},{"@type":"Offer","itemOffered":{"@type":"Product","name":"Venda de containers 20' e 40' Dry, High Cube, Reefer e Open Top"}}]}
 </script>
-<script src="config.js?v=7" defer></script>
-<script src="js/dados.js?v=7" defer></script>
+<script src="config.js?v=12" defer></script>
+<script src="js/dados.js?v=12" defer></script>
 <script src="vendor/three.min.js" defer></script>
-<script src="js/maquete360.js?v=7" defer></script>
-<script src="js/site.js?v=7" defer></script>
-<script src="js/atendimento.js?v=7" defer></script>
-<script src="js/previa.js?v=7" defer></script>
+<script src="js/maquete360.js?v=12" defer></script>
+<script src="js/site.js?v=12" defer></script>
+<script src="js/atendimento.js?v=12" defer></script>
+<script src="js/previa.js?v=12" defer></script>
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -53,6 +53,7 @@
     <a href="#previa">Prévia 3D</a>
     <a href="#orcamento">Orçamento</a>
     <a href="#duvidas">Dúvidas</a>
+    <a href="esboco.html">Criar meu esboço</a>
     <a href="#croqui" class="menu-cta">Enviar croqui</a>
   </nav>
   <button class="som" id="som" type="button" aria-label="Ligar ou desligar a música" title="Música ambiente"><span class="ondas"><i></i><i></i><i></i><i></i></span><span class="som-txt">Música</span></button>
@@ -67,7 +68,8 @@
     <h1>Do aço ao seu <span>lar.</span></h1>
     <p class="lead">Seu croqui vira um <b>projeto exclusivo</b> — com maquete 3D, filme e engenharia completa. Executamos a obra do início ao fim e vendemos o container certo para o seu projeto.</p>
     <div class="hero-cta">
-      <a class="btn btn-laranja" href="#croqui">Enviar meu croqui</a>
+      <a class="btn btn-laranja" href="esboco.html">Criar o esboço do meu projeto</a>
+      <a class="btn btn-linha" href="#croqui">Enviar meu croqui</a>
       <a class="btn btn-linha" href="#previa">Prévia 3D na hora</a>
       <a class="btn btn-linha" href="#" data-chat="">Tirar dúvidas · 24h</a>
     </div>
@@ -179,7 +181,7 @@
 </section>
 
 <section class="secao" id="orcamento">
-  <header class="sec-cab"><p class="sobre">SIMULADOR</p><h2>Estimativa <span>na hora</span></h2><p class="sub">Uma referência inicial honesta. O valor fechado sai da análise do seu croqui.</p></header>
+  <header class="sec-cab"><p class="sobre">PRÉ-AVALIAÇÃO ORÇAMENTÁRIA</p><h2>Estimativa <span>indicativa</span></h2><p class="sub">Referência paramétrica, indicativa e não vinculante, com os containers atualizados diariamente pela cotação oficial do dólar. O orçamento definitivo é elaborado pessoalmente pelo Eng. Bruce Flôres.</p></header>
   <form class="simulador" id="simulador" autocomplete="off">
     <fieldset>
       <legend>1 · O que você precisa?</legend>
@@ -213,7 +215,7 @@
     </fieldset>
     <fieldset class="so-cont">
       <legend>3 · Entrega</legend>
-      <label>Distância aproximada de Campinas (km)<input type="number" name="km" value="30" min="0" max="3000"></label>
+      <label>Condição do container<select name="cond"><option value="usado" selected>Usado, com vistoria técnica</option><option value="novo">Novo (one trip)</option></select></label>
     </fieldset>
     <output class="resultado" id="sim-resultado" aria-live="polite"></output>
   </form>
